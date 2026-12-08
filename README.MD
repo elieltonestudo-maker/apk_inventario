@@ -1,10 +1,10 @@
 APP PARA FAZER INVENTÁRIO DE MATERIAIS, CONVERTE MEDIDAS EM LITROS PARA INVENTÁRIO DE LIQUIDOS.
 
 
-## Teste de voz offline
+## App Android (funciona sem internet)
 
-Primeiro APK, só para medir se o celular entende português sem internet.
+1. Em **Releases**, baixe `inventario.apk` pelo celular e instale.
+2. Na aba **Arquivos** do app, abra a cópia do inventário para carregar os materiais.
+3. Antes de instalar uma versão nova, salve uma cópia: é preciso desinstalar a anterior.
 
-1. Aba **Actions**: aguarde "Gerar APK" ficar verde.
-2. Em **Releases**, baixe `teste-voz.apk` pelo celular e instale.
-3. Abra o app em modo avião, toque em **Ouvir** e dite as frases da tela.
+A lista de materiais não fica neste repositório.

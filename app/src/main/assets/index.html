@@ -1,0 +1,653 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<script src="ponte.js"></script>
+<title>Inventário de Tintas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: uma coluna; pergunta atual no topo, microfone e botões grandes, totais embaixo */
+:root{--bg:#eef1f3;--card:#fff;--fg:#14212b;--muted:#566773;--line:#c9d3da;--accent:#0b5fa5;--on:#fff;--warn:#9a5200;--danger:#b3261e;--queimado:#8a3b2e;
+--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161c;--card:#19232c;--fg:#e8eef2;--muted:#9fb0bc;--line:#32424f;--accent:#6bb8f5;--on:#08131c;--warn:#ffb35c;--danger:#ff8a80;--queimado:#9c4a3c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f161c;--card:#19232c;--fg:#e8eef2;--muted:#9fb0bc;--line:#32424f;--accent:#6bb8f5;--on:#08131c;--warn:#ffb35c;--danger:#ff8a80;--queimado:#9c4a3c;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:17px/1.45 var(--body);padding-block:8px;box-sizing:border-box;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+html,body{height:100%}
+main{max-width:560px;margin:0 auto;height:100%;display:flex;flex-direction:column;gap:8px}
+header,footer,.vista,#resposta{display:flex;flex-direction:column;gap:8px;min-width:0}
+#meio{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+#meio>*,.vista>*{flex:none}
+.topo,.onde{display:flex;align-items:center;gap:8px}.topo h1{flex:1}
+.topo button{padding:6px 14px}
+#itensmenu{display:flex;flex-direction:column;gap:8px}
+.onde{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px}
+.onde #local{flex:1;font:700 26px var(--disp)}
+.onde button{padding:10px;border-color:var(--accent);color:var(--accent)}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:6px;gap:6px}
+nav button[aria-current]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.vista>button small{display:block;font:400 14px var(--body);color:var(--muted)}
+#corrigir button{padding:8px 4px;font-size:15px}
+#opcoes{max-height:30vh;overflow-y:auto}
+@media (max-height:560px){main{height:auto}#meio{overflow:visible}}
+h1,h2{font-family:var(--disp);margin:0;line-height:1.1}
+h1{font-size:24px}h2{font-size:22px;margin-top:10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+#local{color:var(--muted)}
+#pergunta{font:600 26px/1.15 var(--disp);margin:0 0 4px;text-wrap:balance}
+#ouvido{color:var(--muted);min-height:1.45em}
+#aviso{color:var(--warn);font-weight:600}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:12px;box-sizing:border-box}
+button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.main{background:var(--accent);color:var(--on);border-color:var(--accent)}
+#mic.desligado{background:var(--warn);border-color:var(--warn);color:var(--card)}
+#mic{width:100%;font:700 24px var(--disp);padding:14px}
+form{display:flex;gap:8px}input{flex:1;min-width:0}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+.grid button{font:700 18px/1.1 var(--disp);padding:5px 2px;white-space:nowrap}
+.grid small{display:block;font:12px var(--body);color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+li span{min-width:0;overflow-wrap:anywhere}li button{padding:6px 10px;color:var(--danger)}
+.total{font-weight:700;white-space:nowrap;flex:none}
+.muted{color:var(--muted);font-size:15px}
+.campos{flex-direction:column}.campos input{flex:none;width:100%}
+#busca{width:100%;margin-top:10px}
+#mlista{max-height:360px;overflow-y:auto}#mlista span{flex:1}#mlista .ed{color:var(--accent)}
+#ficha{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:4px 0;padding-top:4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+#ficha dt{color:var(--muted)}#ficha dd{margin:0;min-width:0;font-weight:600;overflow-wrap:anywhere}#ficha strong{display:none}#ficha dd.resultado{font:700 30px/1.1 var(--disp)}
+#fala,#fone{flex:none;width:auto}
+#recentes{max-height:420px;overflow-y:auto}
+#enviar{padding-inline:26px}
+#local,#trecentes,.titulo{text-align:center;font-weight:700;color:var(--fg)}
+.titulo{display:block;font:700 22px var(--disp);padding-top:8px}
+li.reg{display:block}li.reg .linha{display:flex;align-items:center;gap:10px;margin-top:4px}
+li.reg .linha span:first-child{flex:1;color:var(--muted);font-size:15px}
+li button.del{color:var(--danger);border-color:var(--danger)}
+li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);color:#fff}
+#bapg{color:var(--danger)}
+#simnao button.apaga{background:var(--queimado);border-color:var(--queimado);color:#fff}
+.lista{display:flex;flex-direction:column;gap:8px}.lista button{text-align:left}
+</style>
+<main>
+<header>
+  <div class="topo"><h1>Inventário de Tintas</h1><button id="menu" aria-expanded="false" aria-label="Menu">☰</button></div>
+  <div id="itensmenu" hidden>
+    <button id="abrir">Materiais cadastrados</button>
+    <label><input type="checkbox" id="fala" checked> O app fala as perguntas</label>
+    <label><input type="checkbox" id="fone"> Estou de fone: ouvir também enquanto o app fala</label>
+    <button id="limpar">Limpar inventário</button>
+    <div id="queda" class="muted"></div>
+  </div>
+  <div class="onde"><div id="local"></div><button data-cmd="trocar local">Trocar local</button></div>
+</header>
+<div id="meio">
+  <section id="painel" class="box" hidden>
+    <button id="fechar">Voltar à contagem</button>
+    <form id="fmat" class="campos">
+      <input id="mcod" inputmode="numeric" autocomplete="off" aria-label="Código" placeholder="Código">
+      <input id="mnome" autocomplete="off" aria-label="Nome do material" placeholder="Nome do material">
+      <button class="main" id="msalvar">Adicionar</button>
+      <button type="button" id="mcancelar" hidden>Cancelar edição</button>
+    </form>
+    <div id="maviso" class="muted" role="status"></div>
+    <input id="busca" autocomplete="off" aria-label="Buscar material" placeholder="Buscar por nome ou código">
+    <ul id="mlista"></ul>
+  </section>
+  <div id="v-contagem" class="vista">
+    <section class="box" aria-live="polite">
+      <div id="pergunta">Toque em Começar</div>
+      <div id="aviso"></div>
+      <dl id="ficha" hidden></dl>
+      <div id="ouvido"></div>
+      <div id="vez" class="muted"></div>
+    </section>
+    <div id="semvoz" class="muted" hidden></div>
+    <h2 id="trecentes">Últimos itens</h2>
+    <div class="box"><ul id="recentes"></ul></div>
+  </div>
+  <div id="v-totais" class="vista" hidden>
+    <button data-cmd="finalizar">Finalizar inventário</button>
+    <h2>Totais por material</h2>
+    <div class="box"><ul id="totais"></ul></div>
+    <h2>Registros por local</h2>
+    <div class="box" id="registros"></div>
+  </div>
+  <div id="v-arquivos" class="vista" hidden>
+    <h2>Salvar no aparelho</h2>
+    <button id="pdf">Salvar PDF<small>para ler e enviar</small></button>
+    <button id="csv">Salvar planilha CSV<small>para abrir no Excel e conferir</small></button>
+    <button id="copia">Salvar cópia do inventário<small>para reabrir neste app</small></button>
+    <h2>Reabrir</h2>
+    <button id="reabrir">Abrir uma cópia salva</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <div id="trocarcopia" class="box" hidden><p id="ptroca"></p><div class="row"><button class="main" id="tsim">Sim, abrir</button><button id="tnao">Cancelar</button></div></div>
+    <p class="muted">Os registros ficam só neste celular. Salve uma cópia ao terminar cada contagem.</p>
+  </div>
+</div>
+<footer>
+  <div id="status" class="muted" role="status"></div>
+  <div id="resposta">
+    <div id="opcoes" class="lista" hidden></div>
+    <button id="cadastrar" hidden>Cadastrar este material</button>
+    <div id="latas" class="grid" hidden></div>
+    <div id="simnao" class="row" hidden><button class="main" data-cmd="sim">Sim, salvar</button><button data-cmd="não">Não, medir de novo</button></div>
+    <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir tinta">Repetir tinta</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
+    <button id="mic" class="main">Começar</button>
+    <form id="form"><input id="texto" autocomplete="off" aria-label="Resposta digitada" placeholder="ou digite a resposta"><button class="main" id="enviar">Enviar</button></form>
+  </div>
+  <nav><button data-aba="contagem" aria-current="page">Contagem</button><button data-aba="totais">Totais</button><button data-aba="arquivos">Arquivos</button></nav>
+</footer>
+</main>
+<script src="jspdf.js"></script>
+<script>
+const LATAS={A:{n:"Redonda pequena",cap:3,f:0.2},B:{n:"Redonda pequena",cap:3.6,f:0.215},C:{n:"Quadrada pequena",cap:5,f:0.18},D:{n:"Quadrada grande",cap:18,f:0.57},E:{n:"Redonda grande",cap:18,f:0.6}};
+const KEY="inventario-v1";
+const NOMES={A:"Ave",B:"Barco",C:"Casa",D:"Dente",E:"Eva"};
+const PADRAO="";
+const $=id=>document.getElementById(id);
+let S={regs:[],local:"",seq:0};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
+const par=l=>{const p=l.split(";");return{cod:p[0].trim(),nome:p.slice(1).join(";").trim()}};
+if(!Array.isArray(S.mats)){
+  S.mats=PADRAO.split("\n").filter(Boolean).map(par);
+  for(const m of (S.cores||"").split("\n").filter(l=>l.includes(";")).map(par))if(!S.mats.some(x=>x.cod===m.cod))S.mats.push(m);
+  S.mats.forEach((m,i)=>m.id=i+1);delete S.cores;
+}
+let alvo=null,voltar="parado",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,downloads=null;
+
+const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("status").textContent="Este navegador não está guardando os dados. Salve o PDF antes de fechar."}};
+const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[.!?;:]+$/g,"").replace(/[.!?]+(\s|$)/g,"$1").trim();
+const num=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:2});
+const num3=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:3});
+
+const PAL={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100};
+function inteiro(t){
+  t=t.trim();
+  if(/^\d+$/.test(t))return +t;
+  const p=t.split(/\s+/).filter(w=>w!=="e");
+  if(!p.length||!p.every(w=>w in PAL))return NaN;
+  return p.reduce((s,w)=>s+PAL[w],0);
+}
+function medida(t){
+  t=norm(t).replace(/\b(centimetros?|cm|litros?)\b/g,"").replace(/(\d)[,.](\d)/g,"$1 virgula $2").trim().replace(/^(sao|deu|tem|medida|e de|da)\s+/,"");
+  const meio=/\se mei[oa]$/.test(t);
+  if(meio)t=t.replace(/\se mei[oa]$/,"");
+  const [a,b,extra]=t.split(/\s*(?:virgula|ponto)\s*/);
+  if(extra!==undefined)return NaN;
+  let v=inteiro(a);
+  if(b!==undefined){const d=/^\d+$/.test(b.trim())?b.trim():String(inteiro(b));v+=Number("0."+d)}
+  return meio?v+0.5:v;
+}
+function lata(t){
+  t=norm(t).replace(/^(e|eh) (a|o) /,"").replace(/\b(lata|letra)\b/,"").trim();
+  const nomes={ave:"A",have:"A",barco:"B",casa:"C",dente:"D",eva:"E",granel:"G",fada:"F"};
+  const dito=t.replace(/^[a-g]( de)? /,"");
+  if(Object.hasOwn(nomes,dito))return nomes[dito];
+  const m={f:"F",efe:"F",g:"G",ge:"G",gue:"G",granel:"G","a granel":"G","g de gato":"G",a:"A",amor:"A",um:"A","1":"A","a de amor":"A",b:"B",be:"B",bola:"B",dois:"B","2":"B","b de bola":"B",c:"C",ce:"C",se:"C",casa:"C",tres:"C","3":"C","c de casa":"C",d:"D",de:"D",dado:"D",quatro:"D","4":"D","d de dado":"D",e:"E",eh:"E",escola:"E",cinco:"E","5":"E","e de escola":"E"};
+  return m[t];
+}
+const rotulo=m=>m.cod?m.cod+" "+m.nome:m.nome;
+const traco=t=>t.replace(/^(\d{4,}) /,"$1 - ");
+const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").trim();
+const NUM=Object.assign({},PAL,{meia:6,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900});
+function digitos(t){
+  const w=chave(t).replace(/^((e|o) )?(codigo|numero)( (e|numero))? /,"").split(" ");
+  let out="",g=null,mil=null,liga=false;
+  const fecha=()=>{if(g!==null)out+=g;g=null};
+  for(const x of w){
+    if(x==="e"){liga=true;continue}
+    if(/^\d+$/.test(x)){fecha();out+=x}
+    else if(x==="mil"){const a=(out+(g??""))||"1";mil=+a;out="";g=null}
+    else if(x in NUM){
+      const v=NUM[x];
+      if(g!==null&&liga&&((g>=100&&g%100===0&&v<100)||(g%100>=20&&g%10===0&&v>0&&v<10)))g+=v;
+      else{fecha();g=v}
+    }else return"";
+    liga=false;
+  }
+  fecha();
+  return mil===null?out:String(mil*1000+(+out||0));
+}
+function procurar(t){
+  const k=chave(t).replace(/^codigo /,"");
+  if(!k)return[];
+  const so=digitos(t);
+  if(so.length>=3){
+    const c=S.mats.filter(m=>/^\d+$/.test(m.cod)&&+m.cod===+so);
+    if(c.length&&so.length>=5)return c;
+    const parte=S.mats.filter(m=>m.cod.includes(so)||chave(m.nome).split(" ").includes(so));
+    if(parte.length)return parte;
+  }
+  const igual=S.mats.filter(m=>chave(m.nome)===k||chave(m.cod)===k);
+  if(igual.length)return igual;
+  const p=k.split(" ");
+  return S.mats.filter(m=>{const w=chave(m.cod+" "+m.nome).split(" ");return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
+}
+function escolher(m){item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
+function buscarTinta(texto){
+  let r=procurar(texto),quase=false;
+  const d5=digitos(texto);
+  if(!r.length&&d5.length===5){r=S.mats.filter(m=>[...m.cod].some((_,i)=>m.cod.slice(0,i)+m.cod.slice(i+1)===d5));quase=r.length>0}
+  if(r.length===1&&!quase)return escolher(r[0]);
+  if(!r.length){pendente=texto.trim().replace(/[.!?]+$/,"");falhou("Não achei "+pendente+". Repita o nome ou o código");$("cadastrar").hidden=false;return}
+  if(r.length>9){falhou(r.length+" materiais parecidos. Diga o nome mais completo ou o código");return}
+  opcoes=r;
+  const box=$("opcoes");box.replaceChildren();
+  r.forEach((m,i)=>{const b=el("button",(i+1)+". "+traco(rotulo(m)));b.onclick=()=>escolher(m);box.append(b)});
+  ir("escolha");
+  $("aviso").textContent='Para adiantar, diga "opção" e o número';
+  falar(r.map((m,i)=>(i+1)+", "+m.nome).join(". ")+". Qual número?");
+}
+
+let ditas=[],erros=0,buf="",espera=0;
+function eco(h){
+  const k=chave(h);
+  ditas=ditas.filter(d=>d.ate>Date.now());
+  if(/^(qual|centimetros?|medida|lata|tinta|local|litros)$/.test(k))return true;
+  const w=k.split(" ");
+  if(w.length>=3&&ditas.some(d=>{const f=d.t.split(" ");return w.filter(x=>f.includes(x)).length/w.length>=0.75}))return true;
+  return ditas.some(d=>k.includes(d.perg)||(k.includes(" ")&&(" "+d.t+" ").includes(" "+k+" ")));
+}
+function falar(t){
+  if(!("speechSynthesis" in window)||!$("fala").checked)return;
+  const dita={t:chave(t),perg:chave(perg(passo)),ate:Date.now()+60000};ditas.push(dita);
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;
+  falando=true;
+  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u)return;falando=false;liberaEm=Date.now()+1200;vez();setTimeout(vez,1250);clearTimeout(trava)};
+  atual=u;clearTimeout(trava);trava=setTimeout(fim,1500+t.length*90);
+  u.onend=u.onerror=fim;
+  speechSynthesis.speak(u);
+  vez();
+}
+function vez(){$("vez").textContent=voz&&voz.active()&&passo!=="parado"?(!S.fone&&(falando||Date.now()<liberaEm)?"Aguarde o app terminar de falar":"Pode falar"):""}
+function falhou(msg){
+  $("aviso").textContent=msg;
+  if(++erros===1)falar("Não entendi. Repita");
+}
+function ficha(){
+  const d=$("ficha"),c=LATAS[item.lata];
+  d.hidden=!item.tinta;d.replaceChildren();
+  if(!item.tinta)return;
+  const par_=(a,b)=>d.append(el("dt",a),el("dd",b));
+  d.append(el("strong",item.salvo?"Último salvo":"Item atual"));
+  par_("Material",traco(item.tinta));
+  if(item.lata==="G"){par_("Tipo","G · Granel, sem conversão");}
+  if(c){par_("Lata",item.lata+" · "+c.n+", "+num(c.cap)+" L");par_("Conversão",num3(c.f)+" L por cm")}
+  if(item.cm){par_("Medida",num(item.cm)+" cm");par_("Conta",num(item.cm)+" × "+num3(c.f))}
+  if(item.l){d.append(el("dt","Resultado"),el("dd",num(item.l)+" L","resultado"))}
+}
+let atual=null,trava=0;
+
+const PERG={local:"Qual é o local?",tinta:"Qual é a tinta?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
+const perg=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":PERG[p];
+function ir(p,antes="",aviso=""){
+  passo=p;$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
+  $("pergunta").textContent=perg(p);
+  $("aviso").textContent=aviso;
+  $("latas").hidden=p!=="lata";
+  $("opcoes").hidden=p!=="escolha";
+  $("cadastrar").hidden=true;
+  $("simnao").hidden=p!=="confirma"&&p!=="apagar";
+  const [bs,bn]=$("simnao").children;
+  bs.textContent=p==="apagar"?"Sim, apagar":"Sim, salvar";
+  bs.classList.toggle("apaga",p==="apagar");
+  bn.textContent=p==="apagar"?"Não, manter":"Não, medir de novo";
+  desenhar();ficha();vez();
+  falar([antes,aviso,perg(p)].filter(Boolean).join(". "));
+}
+function gravar(){
+  const dados={quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:item.lata,cm:item.cm,l:item.l};
+  const velho=S.regs.find(r=>r.id===item.corrige);
+  if(velho)Object.assign(velho,dados);else S.regs.push({id:++S.seq,local:S.local,...dados});
+  item.id=velho?velho.id:S.seq;delete item.corrige;
+  salvar();item.salvo=true;
+  ir("tinta",(item.lata==="G"?"Granel, ":num(item.cm)+" centímetros, ")+num(item.l)+" litros. Salvo");
+}
+function responder(texto){
+  const k=norm(texto);
+  if(!k)return;
+  $("ouvido").textContent="Entendi: "+texto.trim();
+  if(/^(finalizar|finaliza|encerrar)$/.test(k)){
+    passo="parado";ir("parado");$("pergunta").textContent="Inventário finalizado";
+    falar("Inventário finalizado");if(voz)voz.stop().catch(()=>{});
+    aba("totais");return;
+  }
+  const rep=k.match(/^(repetir|repete|repita|corrigir|refazer)( a)? (medida|lata|tinta)$/);
+  if(rep){
+    if(passo==="parado"||passo==="local")return;
+    if(rep[3]==="tinta"){item={};ir("tinta");return}
+    if(!item.lata){falhou("Ainda não há "+rep[3]+" para repetir");return}
+    item={mid:item.mid,tinta:item.tinta,lata:item.lata,corrige:item.salvo?item.id:item.corrige};
+    if(rep[3]==="lata"){delete item.lata;ir("lata")}else ir("medida");
+    return;
+  }
+  if(/^(trocar|mudar)( de| o)? local$/.test(k)){item={};ir("local");return}
+  if(/^apagar?( o)? ultimo$/.test(k)){
+    const r=S.regs.filter(x=>x.local===S.local).pop();
+    if(!r){$("aviso").textContent="Não há registro neste local para apagar";falar("Não há registro para apagar");return}
+    if(passo!=="apagar")voltar=passo;
+    alvo=r;
+    ir("apagar","Último item, "+r.tinta.replace(/^\d+ /,""),traco(r.tinta)+" · "+num(r.l)+" L");
+    return;
+  }
+  if(passo==="apagar"){
+    const sim=/^(sim|ok|isso|confirma|confirmar|pode apagar)$/.test(k);
+    if(!sim&&!/^(nao|cancelar|manter)$/.test(k)){falhou("Diga sim ou não");return}
+    if(sim){S.regs=S.regs.filter(x=>x!==alvo);salvar();if(item.id===alvo.id||item.corrige===alvo.id)item={}}
+    const msg=sim?"Apagado":"Mantido";
+    if(voltar==="parado"){ir("parado");$("ouvido").textContent=msg}
+    else ir(voltar,msg);
+    return;
+  }
+  if(passo==="local"){
+    const nome=nomeLocal(texto);
+    if(!nome){falhou("Diga o nome do local");return}
+    S.local=nome;item={};
+    const n=S.regs.filter(r=>r.local===nome).length;
+    salvar();ir("tinta","Local "+nome+(n?", já tem "+n+(n===1?" item":" itens"):""));
+  }else if(passo==="tinta"){
+    buscarTinta(texto);
+  }else if(passo==="escolha"){
+    const n=opcoes.length===1&&/^(sim|ok)$/.test(k)?1:inteiro(k.replace(/^(o )?(numero |opcao |item )?/,""));
+    if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);
+  }else if(passo==="lata"){
+    const l=lata(texto);
+    if(!l){falhou("Não entendi a lata. Diga A, B, C, D, E ou G");return}
+    if(l==="F"){falhou("Não há lata F. Diga A, B, C, D, E ou G");return}
+    item.lata=l;ir("medida",l==="G"?"Granel":"Lata "+NOMES[l]+", conversão "+num3(LATAS[l].f));
+  }else if(passo==="medida"){
+    const cm=medida(texto);
+    const granel=item.lata==="G";
+    if(!(cm>0&&cm<=(granel?5000:200))){falhou("Não entendi o número. Diga só o número");return}
+    if(granel){item.l=Math.round(cm*100)/100;gravar();return}
+    const c=LATAS[item.lata];
+    item.cm=cm;item.l=Math.round(cm*c.f*100)/100;
+    if(item.l>c.cap+0.05)ir("confirma",num(item.cm)+" centímetros",num(item.l)+" litros, mais que uma lata de "+num(c.cap));
+    else gravar();
+  }else if(passo==="confirma"){
+    if(/^(sim|ok|certo|esta certo|isso|confirma|confirmar)$/.test(k))gravar();
+    else if(/^(nao|errado|refazer)$/.test(k)){delete item.cm;ir("medida")}
+    else falhou("Diga sim ou não");
+  }
+}
+
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+function totais(){
+  const m=new Map();
+  for(const r of S.regs){
+    const k=norm(r.tinta);
+    if(!m.has(k))m.set(k,{tinta:r.tinta,total:0,locais:new Map()});
+    const t=m.get(k);t.total+=r.l;t.locais.set(r.local,(t.locais.get(r.local)||0)+r.l);
+  }
+  return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
+}
+function linha(texto,valor){const li=el("li");li.append(el("span",texto),el("span",valor,"total"));return li}
+const detalhe=(r,sep)=>r.lata==="G"?"granel"+sep+num(r.l)+" L":"lata "+r.lata+sep+num(r.cm)+" cm = "+num(r.l)+" L";
+function nomeLocal(t){
+  const w=t.trim().replace(/[.!?,]+(\s|$)/g,"$1").replace(/([a-zà-ú])(\d)/gi,"$1 $2").split(/\s+/);
+  const out=[];let n=null,e="";
+  const fecha=()=>{if(n!==null)out.push(String(n).padStart(2,"0"));n=null;if(e)out.push(e);e=""};
+  for(const x of w){
+    const k=norm(x),v=/^\d+$/.test(k)?+k:(Object.hasOwn(PAL,k)?PAL[k]:null);
+    if(k==="e"&&n!==null){e=x;continue}
+    if(k==="numero")continue;
+    if(v===null){fecha();out.push(x.toLowerCase()==="local"&&!out.length?"":x);continue}
+    if(n===0&&!e)n=v;
+    else if(e&&n>=20&&n%10===0&&v<10){n+=v;e=""}
+    else{fecha();n=v}
+  }
+  fecha();
+  const nome=out.filter(Boolean).join(" ");
+  const igual=S.regs.find(r=>norm(r.local)===norm(nome));
+  return igual?igual.local:nome.charAt(0).toUpperCase()+nome.slice(1);
+}
+function itemLista(r){
+  const li=el("li",undefined,"reg"),linha_=el("div",undefined,"linha"),b=el("button","Excluir","del");
+  let armado=0;
+  b.onclick=()=>{
+    if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar?";armado=Date.now();setTimeout(()=>{delete b.dataset.ok;b.textContent="Excluir"},4000);return}
+    if(Date.now()-armado<400)return;
+    S.regs=S.regs.filter(x=>x.id!==r.id);salvar();desenhar();
+  };
+  linha_.append(el("span",r.lata==="G"?"Granel":"Lata "+r.lata+" · "+num(r.cm)+" cm"),el("span",num(r.l)+" L","total"),b);
+  li.append(el("div",traco(r.tinta)),linha_);return li;
+}
+function desenhar(){
+  const aqui=S.regs.filter(r=>r.local===S.local).reverse();
+  $("trecentes").textContent=S.local?"Últimos itens · "+S.local+" ("+aqui.length+")":"Últimos itens";
+  botoes();
+  const rec=$("recentes");rec.replaceChildren(...aqui.map(itemLista));
+  if(!aqui.length)rec.append(el("li",S.local?"Nenhum item neste local ainda.":"Escolha um local para ver os itens.","muted"));
+  $("local").textContent=S.local||"Sem local";
+  const ul=$("totais");ul.replaceChildren();
+  for(const t of totais()){
+    const det=[...t.locais].map(([l,v])=>l+": "+num(v)+" L").join(" · ");
+    const li=linha(traco(t.tinta),num(t.total)+" L");li.firstChild.append(el("div",det,"muted"));ul.append(li);
+  }
+  if(!S.regs.length)ul.append(el("li","Os totais aparecem depois do primeiro registro.","muted"));
+  const box=$("registros");box.replaceChildren();
+  for(const local of new Set(S.regs.map(r=>r.local))){
+    box.append(el("strong",local,"titulo"));
+    const u=el("ul");
+    for(const r of S.regs.filter(r=>r.local===local).reverse())u.append(itemLista(r));
+    box.append(u);
+  }
+  if(!S.regs.length)box.append(el("div","Nenhum registro ainda.","muted"));
+}
+
+for(const [k,c] of Object.entries(LATAS)){
+  const b=el("button",k+" · "+NOMES[k]);b.append(el("small",num(c.cap)+" L"));b.title=c.n;b.onclick=()=>responder(k);$("latas").append(b);
+}
+{const b=el("button","G · Granel");b.append(el("small","em litros"));b.onclick=()=>responder("G");$("latas").append(b)}
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
+  const c=b.dataset.cmd;
+  if(c==="trocar local")aba("contagem");
+  responder(c);
+});
+$("form").onsubmit=e=>{e.preventDefault();const t=$("texto").value;$("texto").value="";if(passo==="parado"&&!/apagar/i.test(t))comecar();else responder(t)};
+
+const mostrarQueda=()=>$("queda").textContent=S.queda?"Último desligamento do microfone: "+S.queda:"";
+mostrarQueda();
+$("fone").checked=!!S.fone;
+$("fone").onchange=()=>{S.fone=$("fone").checked;salvar();vez()};
+$("fala").checked=!S.mudo;
+$("fala").onchange=()=>{S.mudo=!$("fala").checked;salvar();if(S.mudo){if("speechSynthesis" in window)speechSynthesis.cancel();falando=false;liberaEm=0;ditas=[];vez()}};
+function comecar(){ir(S.local?"tinta":"local","Vamos começar")}
+let trava_tela=null;
+const manterTela=async()=>{try{if(navigator.wakeLock&&(!trava_tela||trava_tela.released))trava_tela=await navigator.wakeLock.request("screen")}catch(e){}};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&passo!=="parado")manterTela()});
+$("mic").onclick=()=>{
+  if(voz&&!voz.active())voz.start({language:"pt-BR"}).catch(e=>{
+    if(e.code!=="stopped")$("status").textContent="O microfone não ligou ("+e.code+"). Você pode digitar ou tocar nos botões.";
+  });
+  manterTela();
+  if(passo==="parado")comecar();else{$("aviso").textContent="";falar(perg(passo))}
+};
+const semVoz=()=>{$("semvoz").hidden=false;$("semvoz").textContent="A voz não está disponível aqui. Abra o link no Google Chrome para falar. Dá para testar digitando."};
+
+let abaAtual="contagem";
+function menu(v){$("itensmenu").hidden=!v;$("menu").setAttribute("aria-expanded",v)}
+function aba(nome){
+  abaAtual=nome;$("painel").hidden=true;$("status").textContent="";
+  for(const a of ["contagem","totais","arquivos"])$("v-"+a).hidden=a!==nome;
+  $("resposta").hidden=nome!=="contagem";
+  document.querySelectorAll("[data-aba]").forEach(b=>b.dataset.aba===nome?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
+  $("meio").scrollTop=0;
+}
+function abrir(v){
+  menu(false);
+  if(!v){aba("contagem");return}
+  aba("contagem");$("v-contagem").hidden=true;$("resposta").hidden=true;$("painel").hidden=false;listar();
+}
+function botoes(){
+  $("bmed").hidden=!item.lata||passo==="parado"||passo==="local"||passo==="apagar";
+  $("btin").hidden=!["escolha","lata","medida","confirma"].includes(passo);
+  $("bapg").hidden=passo==="apagar"||!S.regs.some(r=>r.local===S.local);
+  const ouvindo=voz&&voz.active();
+  const desligado=!!voz&&!ouvindo&&passo!=="parado";
+  $("mic").classList.toggle("desligado",desligado);
+  $("mic").textContent=ouvindo?"🎤 Ouvindo (toque para repetir)":desligado?"🔇 Microfone desligado. Toque aqui":"🎤 "+(passo!=="parado"||S.regs.length?"Continuar":"Começar");
+}
+function limparForm(){editando=null;$("mcod").value=$("mnome").value="";$("msalvar").textContent="Adicionar";$("mcancelar").hidden=true}
+function listar(){
+  const q=chave($("busca").value);
+  const ul=$("mlista");ul.replaceChildren();
+  const r=S.mats.filter(m=>!q||chave(m.cod+" "+m.nome).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR",{numeric:true}));
+  for(const m of r){
+    const li=el("li"),nome=el("span",m.nome),e=el("button","Editar","ed"),x=el("button","Excluir");
+    nome.append(el("div",m.cod||"sem código","muted"));
+    e.onclick=()=>{editando=m.id;$("mcod").value=m.cod;$("mnome").value=m.nome;$("msalvar").textContent="Salvar alteração";$("mcancelar").hidden=false;$("maviso").textContent="";$("fmat").scrollIntoView({block:"center"})};
+    x.onclick=()=>{
+      if(!x.dataset.ok){x.dataset.ok=1;x.textContent="Confirmar?";setTimeout(()=>{delete x.dataset.ok;x.textContent="Excluir"},4000);return}
+      S.mats=S.mats.filter(y=>y.id!==m.id);if(editando===m.id)limparForm();salvar();listar();$("maviso").textContent="Excluído: "+m.nome;
+    };
+    li.append(nome,e,x);ul.append(li);
+  }
+  if(!r.length)ul.append(el("li","Nenhum material encontrado.","muted"));
+}
+$("abrir").onclick=()=>abrir(true);
+$("fechar").onclick=()=>abrir(false);
+$("menu").onclick=()=>menu($("itensmenu").hidden);
+document.querySelectorAll("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba));
+$("busca").oninput=listar;
+$("mcancelar").onclick=()=>{limparForm();$("maviso").textContent=""};
+$("cadastrar").onclick=()=>{
+  limparForm();abrir(true);
+  const num_=/^[\d\s]+$/.test(pendente);
+  $(num_?"mcod":"mnome").value=num_?pendente.replace(/\s/g,""):pendente;
+  $("fmat").scrollIntoView({block:"center"});
+};
+$("fmat").onsubmit=e=>{
+  e.preventDefault();
+  const cod=$("mcod").value.trim(),nome=$("mnome").value.trim(),av=$("maviso");
+  if(!nome){av.textContent="Preencha o nome do material.";return}
+  const dup=cod&&S.mats.find(m=>m.cod===cod&&m.id!==editando);
+  if(dup){av.textContent="O código "+cod+" já é de "+dup.nome+".";return}
+  if(editando){
+    const m=S.mats.find(x=>x.id===editando);m.cod=cod;m.nome=nome;
+    for(const r of S.regs)if(r.mid===m.id)r.tinta=rotulo(m);
+    av.textContent="Alteração salva.";
+  }else{
+    S.mats.push({id:Math.max(0,...S.mats.map(m=>m.id),...S.regs.map(r=>r.mid||0))+1,cod,nome});
+    av.textContent="Adicionado: "+nome;
+  }
+  limparForm();salvar();listar();desenhar();
+};
+let armado=0;
+$("limpar").onclick=()=>{
+  if(Date.now()>armado){armado=Date.now()+4000;$("limpar").textContent="Toque de novo para apagar tudo";setTimeout(()=>$("limpar").textContent="Limpar inventário",4000);return}
+  armado=0;S.regs=[];S.local="";salvar();item={};$("limpar").textContent="Limpar inventário";$("ouvido").textContent="";ir("parado");
+};
+async function baixar(nome,dados,ok){
+  const st=$("status");
+  if(!downloads){st.textContent="Não é possível salvar aqui. Abra o link no Google Chrome.";return}
+  try{await downloads.save({filename:nome,data:dados});st.textContent=ok}
+  catch(e){st.textContent="O arquivo não foi salvo ("+e.code+")."}
+}
+const hoje=()=>new Date().toLocaleDateString("sv-SE");
+function textoCSV(){
+  const campo=v=>{let t=String(v??"");if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+  const linhas=[["Local","Código","Material","Lata","Medida (cm)","Litros","Data e hora"].map(campo).join(";")];
+  for(const r of S.regs){
+    const m=r.tinta.match(/^(\d{4,}) (.*)$/),cod=m?m[1]:"",nome=m?m[2]:r.tinta;
+    const c=cod.startsWith("0")?'="'+cod+'"':campo(cod);
+    linhas.push([campo(r.local),c,campo(nome),campo(r.lata==="G"?"Granel":r.lata),campo(r.cm?num(r.cm):""),campo(num(r.l).replace(/\./g,"")),campo(r.quando?new Date(r.quando).toLocaleString("pt-BR"):"")].join(";"));
+  }
+  return "\ufeff"+linhas.join("\r\n");
+}
+$("csv").onclick=()=>{
+  if(!S.regs.length){$("status").textContent="Registre um item antes de salvar.";return}
+  baixar("inventario-"+hoje()+".csv",textoCSV(),"Planilha salva.");
+};
+const textoCopia=()=>JSON.stringify({app:"inventario-tintas",data:new Date().toISOString(),local:S.local,seq:S.seq,regs:S.regs,mats:S.mats});
+$("copia").onclick=()=>baixar("copia-inventario-"+hoje()+".json",textoCopia(),"Cópia salva.");
+let lida=null;
+function lerCopia(t){
+  const c=JSON.parse(t);
+  const ok=c&&c.app==="inventario-tintas"&&Array.isArray(c.regs)&&Array.isArray(c.mats)
+    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&/^[A-EG]$/.test(r.lata)&&Number.isFinite(r.id))
+    &&c.mats.every(m=>m&&typeof m.cod==="string"&&typeof m.nome==="string"&&Number.isFinite(m.id));
+  if(!ok)throw new Error("formato");
+  return c;
+}
+$("reabrir").onclick=()=>$("arquivo").click();
+$("arquivo").onchange=async()=>{
+  const f=$("arquivo").files[0];$("arquivo").value="";
+  if(!f)return;
+  try{
+    lida=lerCopia(await f.text());
+    $("ptroca").textContent="Esta cópia tem "+lida.regs.length+" itens. Ela substitui os "+S.regs.length+" itens que estão no app agora. Abrir?";
+    $("trocarcopia").hidden=false;$("status").textContent="";
+  }catch(e){$("status").textContent="Este arquivo não é uma cópia do inventário."}
+};
+$("tnao").onclick=()=>{lida=null;$("trocarcopia").hidden=true};
+$("tsim").onclick=()=>{
+  S.regs=lida.regs;S.mats=lida.mats;S.local=String(lida.local||"");S.seq=Math.max(0,...lida.regs.map(r=>r.id));
+  lida=null;item={};salvar();$("trocarcopia").hidden=true;ir("parado");aba("totais");$("status").textContent="Cópia aberta.";
+};
+$("pdf").onclick=async()=>{
+  const st=$("status");
+  if(!S.regs.length){st.textContent="Registre um item antes de salvar o PDF.";return}
+  if(!window.jspdf){st.textContent="O gerador de PDF não carregou. Verifique a internet e recarregue.";return}
+  const d=new jspdf.jsPDF();let y=18;
+  const p=(t,neg,x=14)=>{d.setFont("helvetica",neg?"bold":"normal");d.setFontSize(11);for(const s of d.splitTextToSize(t,196-x)){if(y>282){d.addPage();y=18}d.text(s,x,y);y+=6}};
+  p("Inventário de tintas - "+new Date().toLocaleDateString("pt-BR"),true);y+=4;
+  p("Totais por material",true);
+  for(const t of totais()){p(traco(t.tinta)+": "+num(t.total)+" L",true);for(const [l,v] of t.locais)p(l+": "+num(v)+" L",false,20)}
+  y+=4;p("Registros por local",true);
+  for(const local of new Set(S.regs.map(r=>r.local))){d.setFont("helvetica","bold");if(y>270){d.addPage();y=18}d.text(local,105,y,{align:"center"});y+=7;for(const r of S.regs.filter(r=>r.local===local))p(traco(r.tinta)+" - "+detalhe(r," - "),false,20)}
+  await baixar("inventario-"+hoje()+".pdf",d.output("blob"),"PDF salvo.");
+};
+
+// une locais escritos de formas diferentes e liga o nome ao código nos registros antigos
+{const antes=S.regs;S.regs=[];
+for(const r of antes){
+  r.local=nomeLocal(r.local);
+  if(!r.mid){const m=S.mats.find(m=>chave(m.nome)===chave(r.tinta));if(m){r.mid=m.id;r.tinta=rotulo(m)}}
+  S.regs.push(r);
+}
+if(S.local)S.local=nomeLocal(S.local);salvar()}
+desenhar();
+(async()=>{
+  if(!window.claude){semVoz();return}
+  claude.use("downloads").then(d=>downloads=d);
+  voz=await claude.use("dictation");
+  if(!voz){semVoz();return}
+  let desde=0;
+  const aguardar=()=>{
+    const codigo=passo==="tinta"&&digitos(buf)&&digitos(buf).length<6;
+    clearTimeout(espera);
+    espera=setTimeout(()=>{const t=buf.trim();buf="";if(t&&passo!=="parado"&&(S.fone||!eco(t)))responder(t)},
+      Math.max(0,Math.min(codigo?2500:900,desde+(codigo?6000:3000)-Date.now())));
+  };
+  const ATALHO=/\b(?:opcao|numero|item) (\d|um|dois|tres|quatro|cinco|seis|sete|oito|nove)\b/g;
+  let pulou=0;
+  const livre=()=>S.fone||(!falando&&Date.now()>liberaEm);
+  // "opção 2" vale mesmo com o app lendo a lista: ele nunca diz essas palavras antes dos números
+  const adiantar=text=>{
+    if(passo!=="escolha")return false;
+    const m=[...chave(text).matchAll(ATALHO)].pop(),op=m&&opcoes[inteiro(m[1])-1];
+    if(!op)return false;
+    pulou=Date.now();buf="";clearTimeout(espera);
+    $("ouvido").textContent="Entendi: opção "+m[1];
+    escolher(op);return true;
+  };
+  voz.onPartial(({text})=>{if(!text||adiantar(text))return;if(livre()){$("ouvido").textContent="Ouvindo: "+text;if(buf)aguardar()}});
+  voz.onFinal(({text})=>{
+    if(adiantar(text))return;
+    if(Date.now()-pulou<4000&&chave(text).match(ATALHO))return;
+    if(livre()&&passo!=="parado"&&(S.fone||!eco(text))){if(!buf)desde=Date.now();buf+=text;aguardar()}
+  });
+  voz.onState(({state,reason})=>{
+    botoes();if(state==="starting")$("mic").textContent="Ligando o microfone";vez();
+    if(state==="idle"&&passo!=="parado"&&reason!=="stopped"){
+      const motivo={hidden:"a tela apagou ou você saiu do app",viewer_stopped:"o botão Parar foi tocado",time_limit:"passou o tempo máximo",upstream_error:"falha no microfone ou na internet",rate_limited:"muitas tentativas seguidas"}[reason]||reason||"motivo desconhecido";
+      $("aviso").textContent="Microfone desligado: "+motivo;
+      S.queda=new Date().toLocaleTimeString("pt-BR")+" · "+(reason||"sem código")+" · "+motivo+" · na pergunta: "+perg(passo)+" · voz do app "+(S.mudo?"desligada":"ligada");
+      salvar();mostrarQueda();
+      falar("Microfone desligado");
+    }
+  });
+})();
+</script>

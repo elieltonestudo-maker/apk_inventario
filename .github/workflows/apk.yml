@@ -24,12 +24,13 @@ jobs:
           mkdir -p app/src/main/assets
           mv vosk-model-small-pt-0.3 app/src/main/assets/model-pt
           echo "pt-0.3" > app/src/main/assets/model-pt/uuid
+      - run: curl -fsSL --retry 3 -o app/src/main/assets/jspdf.js https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
       - run: gradle assembleDebug --no-daemon
       - name: Publicar o APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk teste-voz.apk
-          gh release create "teste-voz-${{ github.run_number }}-${{ github.run_attempt }}" teste-voz.apk \
-            --title "Teste de voz ${{ github.run_number }}" \
-            --notes "Instale o teste-voz.apk no celular Android."
+          cp app/build/outputs/apk/debug/app-debug.apk inventario.apk
+          gh release create "app-${{ github.run_number }}-${{ github.run_attempt }}" inventario.apk \
+            --title "Inventário de Tintas ${{ github.run_number }}" \
+            --notes "Instale o inventario.apk no celular Android."
