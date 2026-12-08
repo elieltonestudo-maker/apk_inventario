@@ -11,7 +11,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.speech.ModelDownloadListener;
 import android.speech.RecognitionListener;
+import android.speech.RecognitionSupport;
+import android.speech.RecognitionSupportCallback;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.view.View;
@@ -64,6 +67,9 @@ public class MainActivity extends Activity implements RecognitionListener {
             situacao.setText("Resultado copiado. Cole na conversa.");
         });
 
+        botao(tela, "Trocar tipo de voz", v -> trocarVoz());
+        botao(tela, "Verificar português", v -> verificar());
+
         texto = new TextView(this);
         texto.setTextSize(20);
         texto.setTextIsSelectable(true);
@@ -91,7 +97,7 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     private String cabecalho() {
         return Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
-                + "\nReconhecimento no aparelho: " + (noAparelho ? "sim" : "não confirmado")
+                + "\nTipo de voz agora: " + tipo()
                 + "\nModo avião: " + (modoAviao() ? "ligado" : "desligado") + "\n";
     }
 
@@ -113,15 +119,48 @@ public class MainActivity extends Activity implements RecognitionListener {
             situacao.setText("Este aparelho não tem reconhecimento de voz instalado.");
             return;
         }
-        if (voz == null) {
-            voz = noAparelho && Build.VERSION.SDK_INT >= 31
-                    ? SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-                    : SpeechRecognizer.createSpeechRecognizer(this);
-            voz.setRecognitionListener(this);
-        }
+        criar();
         ligado = true;
         botao.setText("Parar");
         escutar();
+    }
+
+    private void criar() {
+        if (voz != null) return;
+        voz = noAparelho && Build.VERSION.SDK_INT >= 31
+                ? SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+                : SpeechRecognizer.createSpeechRecognizer(this);
+        voz.setRecognitionListener(this);
+    }
+
+    private String tipo() {
+        return noAparelho ? "voz do aparelho" : "voz padrão (Google ou fabricante)";
+    }
+
+    private void trocarVoz() {
+        if (ligado) parar("Parado");
+        if (voz != null) { voz.destroy(); voz = null; }
+        boolean temAparelho = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
+        noAparelho = !noAparelho && temAparelho;
+        anotar("--- Usando " + tipo() + " ---");
+        situacao.setText("Usando " + tipo());
+    }
+
+    private void verificar() {
+        if (Build.VERSION.SDK_INT < 33) {
+            anotar("Este Android não informa os idiomas instalados.");
+            return;
+        }
+        if (ligado) parar("Parado");
+        criar();
+        voz.checkRecognitionSupport(pedido(), getMainExecutor(), new RecognitionSupportCallback() {
+            @Override public void onSupportResult(RecognitionSupport r) {
+                anotar("Verificação (" + tipo() + ")\n instalados: " + r.getInstalledOnDeviceLanguages()
+                        + "\n baixando: " + r.getPendingOnDeviceLanguages()
+                        + "\n português disponível para baixar: " + r.getSupportedOnDeviceLanguages().contains("pt-BR"));
+            }
+            @Override public void onError(int erro) { anotar("ERRO " + erro + " ao verificar (" + tipo() + ")"); }
+        });
     }
 
     private void escutar() {
@@ -142,10 +181,24 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     private void baixarIdioma() {
-        if (Build.VERSION.SDK_INT >= 33 && voz != null) {
-            voz.triggerModelDownload(pedido());
-            situacao.setText("Pedido de download enviado. Desligue o modo avião, aguarde alguns minutos e teste de novo.");
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (modoAviao()) {
+            situacao.setText("Desligue o modo avião para baixar.");
+            return;
         }
+        criar();
+        if (Build.VERSION.SDK_INT < 34) {
+            voz.triggerModelDownload(pedido());
+            situacao.setText("Pedido enviado. Aguarde alguns minutos e toque em Verificar português.");
+            return;
+        }
+        voz.triggerModelDownload(pedido(), getMainExecutor(), new ModelDownloadListener() {
+            @Override public void onProgress(int p) { situacao.setText("Baixando: " + p + "%"); }
+            @Override public void onSuccess() { anotar("Português baixado."); situacao.setText("Português baixado."); }
+            @Override public void onScheduled() { anotar("Download agendado pelo Android."); }
+            @Override public void onError(int erro) { anotar("ERRO " + erro + " ao baixar"); situacao.setText("Falha ao baixar (erro " + erro + ")"); }
+        });
+        situacao.setText("Pedido de download enviado.");
     }
 
     private void anotar(String linha) {
