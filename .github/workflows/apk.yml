@@ -17,6 +17,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - name: Baixar o modelo de voz em português
+        run: |
+          curl -fsSL --retry 3 -o modelo.zip https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+          unzip -q modelo.zip
+          mkdir -p app/src/main/assets
+          mv vosk-model-small-pt-0.3 app/src/main/assets/model-pt
+          echo "pt-0.3" > app/src/main/assets/model-pt/uuid
       - run: gradle assembleDebug --no-daemon
       - name: Publicar o APK
         env:

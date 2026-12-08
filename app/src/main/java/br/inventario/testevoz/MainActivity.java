@@ -4,19 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.provider.Settings;
-import android.speech.ModelDownloadListener;
-import android.speech.RecognitionListener;
-import android.speech.RecognitionSupport;
-import android.speech.RecognitionSupportCallback;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -24,19 +15,32 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import java.util.ArrayList;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.vosk.Model;
+import org.vosk.Recognizer;
+import org.vosk.android.RecognitionListener;
+import org.vosk.android.SpeechService;
+import org.vosk.android.StorageService;
 
-/** Mede se o reconhecimento de voz do aparelho funciona sem internet. */
+import java.io.IOException;
+
+/** Mede a voz offline, com o modelo de português embutido no app. */
 public class MainActivity extends Activity implements RecognitionListener {
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Palavras do modo restrito: números, latas e comandos. */
+    private static final String PALAVRAS = "[\"zero um uma dois duas três quatro cinco seis meia sete oito nove dez onze doze treze "
+            + "catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta "
+            + "oitenta noventa cem cento duzentos trezentos mil e vírgula meio ave barco casa dente eva granel litros "
+            + "centímetros cabine estoque trocar local repetir medida tinta lata apagar último sim não finalizar opção\", \"[unk]\"]";
+
     private final StringBuilder resultados = new StringBuilder();
-    private final Runnable reiniciar = this::escutar;
-    private SpeechRecognizer voz;
-    private boolean ligado = false;
-    private boolean noAparelho = false;
+    private Model modelo;
+    private Recognizer reconhecedor;
+    private SpeechService servico;
+    private boolean restrito = false;
     private int contador = 0;
     private TextView situacao, texto;
-    private Button botao, baixar;
+    private Button botao, modo;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -49,26 +53,32 @@ public class MainActivity extends Activity implements RecognitionListener {
 
         TextView ajuda = new TextView(this);
         ajuda.setTextSize(16);
-        ajuda.setText("1. Ative o modo avião.\n2. Toque em Ouvir.\n3. Diga uma frase por vez:\n"
-                + "   \"123456, dente, 21\"\n   \"Diablo Red, barco, 12 e meio\"\n   \"cabine três\"");
+        ajuda.setText("Ative o modo avião, toque em Ouvir e diga uma frase por vez:\n"
+                + "\"três um seis nove dois seis\"\n\"dente\"\n\"vinte e um\"\n\"cabine três\"");
         tela.addView(ajuda);
 
         situacao = new TextView(this);
         situacao.setTextSize(18);
         situacao.setPadding(0, m, 0, m);
+        situacao.setText("Preparando a voz...");
         tela.addView(situacao);
 
-        botao = botao(tela, "Ouvir", v -> { if (ligado) parar("Parado"); else comecar(); });
-        baixar = botao(tela, "Baixar português offline", v -> baixarIdioma());
-        baixar.setVisibility(View.GONE);
+        botao = botao(tela, "Ouvir", v -> { if (servico != null) parar(); else comecar(); });
+        botao.setEnabled(false);
+        modo = botao(tela, "Modo: fala livre", v -> {
+            parar();
+            restrito = !restrito;
+            modo.setText(restrito ? "Modo: palavras do inventário" : "Modo: fala livre");
+            anotar("--- " + modo.getText() + " ---");
+        });
         botao(tela, "Copiar resultado", v -> {
             ClipboardManager c = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            c.setPrimaryClip(ClipData.newPlainText("teste de voz", cabecalho() + resultados));
+            boolean aviao = Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
+            c.setPrimaryClip(ClipData.newPlainText("teste de voz", Build.MANUFACTURER + " " + Build.MODEL
+                    + ", Android " + Build.VERSION.RELEASE + "\nVoz embutida. Modo avião: "
+                    + (aviao ? "ligado" : "desligado") + "\n" + resultados));
             situacao.setText("Resultado copiado. Cole na conversa.");
         });
-
-        botao(tela, "Trocar tipo de voz", v -> trocarVoz());
-        botao(tela, "Verificar português", v -> verificar());
 
         texto = new TextView(this);
         texto.setTextSize(20);
@@ -78,36 +88,23 @@ public class MainActivity extends Activity implements RecognitionListener {
         tela.addView(rolagem, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(tela);
 
-        noAparelho = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
-        situacao.setText(modoAviao() ? "Modo avião ligado" : "Atenção: ligue o modo avião");
+        StorageService.unpack(this, "model-pt", "model",
+                m2 -> {
+                    modelo = m2;
+                    botao.setEnabled(true);
+                    situacao.setText("Pronto. Toque em Ouvir.");
+                },
+                erro -> situacao.setText("Falha ao preparar a voz: " + erro.getMessage()));
     }
 
     private Button botao(LinearLayout pai, String nome, View.OnClickListener acao) {
         Button b = new Button(this);
         b.setText(nome);
+        b.setAllCaps(false);
         b.setTextSize(18);
         b.setOnClickListener(acao);
         pai.addView(b);
         return b;
-    }
-
-    private boolean modoAviao() {
-        return Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
-    }
-
-    private String cabecalho() {
-        return Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
-                + "\nTipo de voz agora: " + tipo()
-                + "\nModo avião: " + (modoAviao() ? "ligado" : "desligado") + "\n";
-    }
-
-    private Intent pedido() {
-        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
-        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
-        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-        return i;
     }
 
     private void comecar() {
@@ -115,90 +112,37 @@ public class MainActivity extends Activity implements RecognitionListener {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
             return;
         }
-        if (!noAparelho && !SpeechRecognizer.isRecognitionAvailable(this)) {
-            situacao.setText("Este aparelho não tem reconhecimento de voz instalado.");
-            return;
+        try {
+            reconhecedor = restrito ? new Recognizer(modelo, 16000.0f, PALAVRAS) : new Recognizer(modelo, 16000.0f);
+            servico = new SpeechService(reconhecedor, 16000.0f);
+            servico.startListening(this);
+            botao.setText("Parar");
+            situacao.setText("Pode falar");
+        } catch (IOException e) {
+            situacao.setText("Falha no microfone: " + e.getMessage());
+            parar();
         }
-        criar();
-        ligado = true;
-        botao.setText("Parar");
-        escutar();
     }
 
-    private void criar() {
-        if (voz != null) return;
-        voz = noAparelho && Build.VERSION.SDK_INT >= 31
-                ? SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
-                : SpeechRecognizer.createSpeechRecognizer(this);
-        voz.setRecognitionListener(this);
-    }
-
-    private String tipo() {
-        return noAparelho ? "voz do aparelho" : "voz padrão (Google ou fabricante)";
-    }
-
-    private void trocarVoz() {
-        if (ligado) parar("Parado");
-        if (voz != null) { voz.destroy(); voz = null; }
-        boolean temAparelho = Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(this);
-        noAparelho = !noAparelho && temAparelho;
-        anotar("--- Usando " + tipo() + " ---");
-        situacao.setText("Usando " + tipo());
-    }
-
-    private void verificar() {
-        if (Build.VERSION.SDK_INT < 33) {
-            anotar("Este Android não informa os idiomas instalados.");
-            return;
+    private void parar() {
+        if (servico != null) {
+            servico.stop();
+            servico.shutdown();
+            servico = null;
         }
-        if (ligado) parar("Parado");
-        criar();
-        voz.checkRecognitionSupport(pedido(), getMainExecutor(), new RecognitionSupportCallback() {
-            @Override public void onSupportResult(RecognitionSupport r) {
-                anotar("Verificação (" + tipo() + ")\n instalados: " + r.getInstalledOnDeviceLanguages()
-                        + "\n baixando: " + r.getPendingOnDeviceLanguages()
-                        + "\n português disponível para baixar: " + r.getSupportedOnDeviceLanguages().contains("pt-BR"));
-            }
-            @Override public void onError(int erro) { anotar("ERRO " + erro + " ao verificar (" + tipo() + ")"); }
-        });
-    }
-
-    private void escutar() {
-        if (ligado && voz != null) voz.startListening(pedido());
-    }
-
-    private void depois() {
-        handler.removeCallbacks(reiniciar);
-        if (ligado) handler.postDelayed(reiniciar, 500);
-    }
-
-    private void parar(String motivo) {
-        ligado = false;
-        handler.removeCallbacks(reiniciar);
-        if (voz != null) voz.cancel();
-        botao.setText("Ouvir");
-        situacao.setText(motivo);
-    }
-
-    private void baixarIdioma() {
-        if (Build.VERSION.SDK_INT < 33) return;
-        if (modoAviao()) {
-            situacao.setText("Desligue o modo avião para baixar.");
-            return;
+        if (reconhecedor != null) {
+            reconhecedor.close();
+            reconhecedor = null;
         }
-        criar();
-        if (Build.VERSION.SDK_INT < 34) {
-            voz.triggerModelDownload(pedido());
-            situacao.setText("Pedido enviado. Aguarde alguns minutos e toque em Verificar português.");
-            return;
+        if (botao != null) botao.setText("Ouvir");
+    }
+
+    private String campo(String json, String nome) {
+        try {
+            return new JSONObject(json).optString(nome);
+        } catch (JSONException e) {
+            return "";
         }
-        voz.triggerModelDownload(pedido(), getMainExecutor(), new ModelDownloadListener() {
-            @Override public void onProgress(int p) { situacao.setText("Baixando: " + p + "%"); }
-            @Override public void onSuccess() { anotar("Português baixado."); situacao.setText("Português baixado."); }
-            @Override public void onScheduled() { anotar("Download agendado pelo Android."); }
-            @Override public void onError(int erro) { anotar("ERRO " + erro + " ao baixar"); situacao.setText("Falha ao baixar (erro " + erro + ")"); }
-        });
-        situacao.setText("Pedido de download enviado.");
     }
 
     private void anotar(String linha) {
@@ -212,53 +156,33 @@ public class MainActivity extends Activity implements RecognitionListener {
         else situacao.setText("Sem permissão para usar o microfone.");
     }
 
-    @Override public void onReadyForSpeech(Bundle b) { situacao.setText("Pode falar"); }
-    @Override public void onBeginningOfSpeech() { situacao.setText("Ouvindo..."); }
-    @Override public void onEndOfSpeech() { situacao.setText("Entendendo..."); }
-    @Override public void onRmsChanged(float v) { }
-    @Override public void onBufferReceived(byte[] b) { }
-    @Override public void onEvent(int t, Bundle b) { }
-
     @Override
-    public void onPartialResults(Bundle b) {
-        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (r != null && !r.isEmpty() && !r.get(0).isEmpty()) situacao.setText("Ouvindo: " + r.get(0));
+    public void onPartialResult(String json) {
+        String t = campo(json, "partial");
+        if (!t.isEmpty()) situacao.setText("Ouvindo: " + t);
     }
 
     @Override
-    public void onResults(Bundle b) {
-        ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-        if (r != null && !r.isEmpty()) anotar((++contador) + ") " + r.get(0));
-        depois();
+    public void onResult(String json) {
+        String t = campo(json, "text");
+        if (!t.isEmpty()) {
+            anotar((++contador) + ") " + t);
+            situacao.setText("Pode falar");
+        }
     }
 
+    @Override public void onFinalResult(String json) { }
+    @Override public void onTimeout() { }
+
     @Override
-    public void onError(int erro) {
-        if (!ligado) return;
-        // 6 e 7: silêncio ou nada reconhecido; 8: ocupado. Continua ouvindo.
-        if (erro == 6 || erro == 7 || erro == 8) { depois(); return; }
-        String motivo;
-        if (erro == 1 || erro == 2 || erro == 4) motivo = "o reconhecimento pediu internet";
-        else if (erro == 3) motivo = "falha no microfone";
-        else if (erro == 9) motivo = "sem permissão de microfone";
-        else if (erro == 12) motivo = "português não é aceito neste modo";
-        else if (erro == 13) {
-            motivo = "falta baixar o português offline";
-            if (Build.VERSION.SDK_INT >= 33) baixar.setVisibility(View.VISIBLE);
-        } else motivo = "falha no reconhecimento";
-        anotar("ERRO " + erro + ": " + motivo);
-        parar("Parou: " + motivo);
+    public void onError(Exception e) {
+        anotar("ERRO: " + e.getMessage());
+        parar();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
-        if (ligado) parar("Parado");
-    }
-
-    @Override
-    protected void onDestroy() {
-        if (voz != null) voz.destroy();
-        super.onDestroy();
+        parar();
     }
 }
