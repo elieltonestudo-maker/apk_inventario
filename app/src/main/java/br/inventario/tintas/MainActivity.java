@@ -266,6 +266,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override
     public void onResult(String json) {
         String t = campo(json, "text");
+        if (t.isEmpty() && json.contains("[unk]")) js("window.__nao && __nao()");
         if (!t.isEmpty()) js("__voz.final(" + JSONObject.quote(t) + ")");
     }
 

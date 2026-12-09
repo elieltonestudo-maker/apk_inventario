@@ -142,9 +142,9 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
 </main>
 <script src="jspdf.js"></script>
 <script>
-const LATAS={A:{n:"Redonda pequena",cap:3,f:0.2},B:{n:"Redonda pequena",cap:3.6,f:0.215},C:{n:"Quadrada pequena",cap:5,f:0.18},D:{n:"Quadrada grande",cap:18,f:0.57},E:{n:"Redonda grande",cap:18,f:0.6}};
+const LATAS={A:{n:"Redonda pequena",cap:3,f:0.2},B:{n:"Redonda pequena",cap:3.6,f:0.215},C:{n:"Redonda grande",cap:18,f:0.6},D:{n:"Redonda grande",cap:20,f:0.615},E:{n:"Quadrada pequena",cap:5,f:0.18},F:{n:"Quadrada grande",cap:18,f:0.57}};
 const KEY="inventario-v1";
-const NOMES={A:"Ave",B:"Barco",C:"Casa",D:"Dente",E:"Eva"};
+const NOMES={A:"Ave",B:"Barco",C:"Casa",D:"Dente",E:"Eva",F:"Fada"};
 const PADRAO="";
 const $=id=>document.getElementById(id);
 let S={regs:[],local:"",seq:0};
@@ -188,7 +188,7 @@ function medida(t){
 }
 function lata(t){
   t=norm(t).replace(/^(e|eh) (a|o) /,"").replace(/\b(lata|letra)\b/,"").trim();
-  const nomes={ave:"A",have:"A",barco:"B",casa:"C",dente:"D",eva:"E",granel:"G",fada:"F"};
+  const nomes={ave:"A",have:"A",barco:"B",casa:"C",dente:"D",eva:"E",granel:"G",fada:"F",efe:"F","letra efe":"F"};
   const dito=t.replace(/^[a-g]( de)? /,"");
   if(Object.hasOwn(nomes,dito))return nomes[dito];
   const m={f:"F",efe:"F",g:"G",ge:"G",gue:"G",granel:"G","a granel":"G","g de gato":"G",a:"A",amor:"A",um:"A","1":"A","a de amor":"A",b:"B",be:"B",bola:"B",dois:"B","2":"B","b de bola":"B",c:"C",ce:"C",se:"C",casa:"C",tres:"C","3":"C","c de casa":"C",d:"D",de:"D",dado:"D",quatro:"D","4":"D","d de dado":"D",e:"E",eh:"E",escola:"E",cinco:"E","5":"E","e de escola":"E"};
@@ -196,7 +196,7 @@ function lata(t){
 }
 const rotulo=m=>m.cod?m.cod+" "+m.nome:m.nome;
 const traco=t=>t.replace(/^(\d{4,}) /,"$1 - ");
-const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").trim();
+const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").replace(/\b(prime|praime|praimer|primar|primeiro|primeira)\b/g,"primer").replace(/\b(grei|greis)\b/g,"gray").replace(/\b(darque|darqui)\b/g,"dark").trim();
 const NUM=Object.assign({},PAL,{meia:6,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900});
 function digitos(t){
   const w=chave(t).replace(/^((e|o) )?(codigo|numero)( (e|numero))? /,"").split(" ");
@@ -234,6 +234,10 @@ function procurar(t){
   return S.mats.filter(m=>{const w=palavrasDe(m);return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
 }
 function escolher(m){item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
+function lerOpcoes(){
+  const lista=opcoes.slice(0,10).map((m,i)=>(i+1)+", "+m.nome.replace(/\s*-\s*/g," ").replace(/[()]/g,"")).join(". ");
+  falar(lista+(opcoes.length>10?". Mais "+(opcoes.length-10)+" na tela":"")+". Qual número?");
+}
 function buscarTinta(texto){
   let r=procurar(texto),quase=false;
   const d5=digitos(texto);
@@ -245,8 +249,8 @@ function buscarTinta(texto){
   const box=$("opcoes");box.replaceChildren();
   r.forEach((m,i)=>{const b=el("button",(i+1)+". "+traco(rotulo(m)));b.onclick=()=>escolher(m);box.append(b)});
   ir("escolha");
-  $("aviso").textContent='Toque ou diga o número. Diga "ler opções" para ouvir';
-  falar(r.length+(r.length===1?" opção":" opções")+" na tela. Diga o número");
+  $("aviso").textContent='Diga o número, ou "repetir nomes"';
+  lerOpcoes();
 }
 
 let ditas=[],erros=0,buf="",espera=0;
@@ -312,13 +316,13 @@ function vocabulario(p){
   const lista={
     renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
-    tinta:()=>[...codigos(),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
-    escolha:()=>[...w("opção opções ler número sim "+UNID+" "+DEZ),...nomes()],
-    lata:()=>[...w("ave barco casa dente eva granel lata letra a bê cê dê é e gê"),"letra a","letra bê","letra cê","letra dê","letra é"],
+    tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro darque grei cinza escuro".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
+    escolha:()=>[...w("opção opções ler repetir nomes nome número sim "+UNID+" "+DEZ),...nomes()],
+    lata:()=>[...w("ave barco casa dente eva fada granel lata letra a bê cê dê é e efe gê"),"letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
-  const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","apagar último","finalizar","editar","editar local","apagar local"];
+  const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","repetir nomes","repetir opções","apagar último","finalizar","editar","editar local","apagar local"];
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
 const perg=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":PERG[p];
@@ -364,7 +368,7 @@ function responder(texto){
     if(rep[3]==="lata"){delete item.lata;ir("lata")}else ir("medida");
     return;
   }
-  if(/^(ler|repetir)( as)? opcoes$/.test(k)&&passo==="escolha"){falar(opcoes.map((m,i)=>(i+1)+", "+m.nome).join(". "));return}
+  if(/^(ler|repetir|repete|repita)( as| os)? (opcoes|nomes|nome|opcao)$/.test(k)&&passo==="escolha"){lerOpcoes();return}
   if(/^(editar|corrigir)( o)?( local)?$/.test(k)){
     if(!S.local){ir("local");return}
     item={};ir("renomear","Local atual "+S.local);return;
@@ -423,8 +427,7 @@ function responder(texto){
     if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);
   }else if(passo==="lata"){
     const l=lata(texto);
-    if(!l){falhou("Não entendi a lata. Diga A, B, C, D, E ou G");return}
-    if(l==="F"){falhou("Não há lata F. Diga A, B, C, D, E ou G");return}
+    if(!l){falhou("Não entendi a lata. Diga ave, barco, casa, dente, eva, fada ou granel");return}
     item.lata=l;ir("medida",l==="G"?"Granel":"Lata "+NOMES[l]+", conversão "+num3(LATAS[l].f));
   }else if(passo==="medida"){
     const cm=medida(texto);
@@ -642,7 +645,7 @@ let lida=null;
 function lerCopia(t){
   const c=JSON.parse(t);
   const ok=c&&c.app==="inventario-tintas"&&Array.isArray(c.regs)&&Array.isArray(c.mats)
-    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&/^[A-EG]$/.test(r.lata)&&Number.isFinite(r.id))
+    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&/^[A-FG]$/.test(r.lata)&&Number.isFinite(r.id))
     &&c.mats.every(m=>m&&typeof m.cod==="string"&&typeof m.nome==="string"&&Number.isFinite(m.id));
   if(!ok)throw new Error("formato");
   return c;

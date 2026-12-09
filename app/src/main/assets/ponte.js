@@ -13,6 +13,10 @@
     const p = salvando[id]; delete salvando[id];
     if (p) ok ? p.ok({ status: "saved" }) : p.erro({ code: "declined" });
   };
+  window.__nao = () => {
+    const a = document.getElementById("aviso");
+    if (a && !a.textContent) a.textContent = "Não reconheci a palavra. Primer: diga primeiro. Dark Gray: diga cinza escuro.";
+  };
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
   Object.defineProperty(window, "speechSynthesis", { value: {
     cancel() { atual = null; Android.calar(); },
