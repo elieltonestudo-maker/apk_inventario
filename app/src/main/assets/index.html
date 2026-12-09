@@ -206,7 +206,7 @@ function digitos(t){
     else if(x==="mil"){const a=(out+(g??""))||"1";mil=+a;out="";g=null}
     else if(x in NUM){
       const v=NUM[x];
-      if(g!==null&&liga&&((g>=100&&g%100===0&&v<100)||(g%100>=20&&g%10===0&&v>0&&v<10)))g+=v;
+      if(g!==null&&((liga&&g>=100&&g%100===0&&v<100)||(g%100>=20&&g%10===0&&v>0&&v<10)))g+=v;
       else{fecha();g=v}
     }else return"";
     liga=false;
@@ -294,9 +294,20 @@ function vocabulario(p){
   if(!window.Android||!Android.vocabulario)return;
   const w=t=>t.split(" ");
   const nomes=()=>S.mats.flatMap(m=>{const n=m.nome.toLowerCase().replace(/[^a-zà-ú]+/g," ").trim();return[n,...n.split(" ").filter(x=>x.length>2)]}).filter(Boolean);
+  const nome=n=>{
+    const u=UNID.split(" ").filter(x=>!["uma","duas","meia"].includes(x)),d=DEZ.split(" ").filter(x=>x!=="quatorze");
+    if(n<10)return u[n];
+    if(n<20)return d[n-10];
+    return d[Math.floor(n/10)+8]+(n%10?" e "+u[n%10]:"");
+  };
+  const codigos=()=>S.mats.filter(m=>/^\d{6}$/.test(m.cod)).flatMap(m=>{
+    const um=[...m.cod].map(c=>nome(+c)).join(" ");
+    const pares=m.cod.match(/../g).map(x=>x[0]==="0"?"zero "+nome(+x[1]):nome(+x)).join(" ");
+    return[um,um.replace(/seis/g,"meia"),pares];
+  });
   const lista={
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
-    tinta:()=>[...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
+    tinta:()=>[...codigos(),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
     escolha:()=>[...w("opção número sim um dois três quatro cinco seis sete oito nove"),...nomes()],
     lata:()=>w("ave barco casa dente eva granel lata"),
     medida:()=>w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ),
@@ -373,12 +384,16 @@ function responder(texto){
     salvar();ir("tinta","Local "+nome+(n?", já tem "+n+(n===1?" item":" itens"):""));
   }else if(passo==="tinta"){
     if(parcial&&/^apagar?$/.test(k)){parcial="";$("aviso").textContent="Código apagado. Diga de novo";return}
-    const d=digitos(texto);
-    if(d&&(parcial||d.length<6)){
-      const junto=parcial+d;
-      if(junto.length<6){parcial=junto;$("aviso").textContent="Código: "+junto.split("").join(" ")+" · faltam "+(6-junto.length);return}
-      parcial="";buscarTinta(junto);
-    }else{parcial="";buscarTinta(texto)}
+    const d=digitos(texto)&&digitos((parcial+" "+texto).trim());
+    if(!d){parcial="";buscarTinta(texto);return}
+    const esperaUnidade=d.length===6&&/(vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa)( e)?$/.test(chave(texto))&&!procurar(d).length;
+    if(d.length<6||esperaUnidade){
+      parcial=(parcial+" "+texto).trim();
+      $("aviso").textContent="Código: "+d.split("").join(" ")+(d.length<6?" · faltam "+(6-d.length):"");return;
+    }
+    parcial="";
+    if(d.length>6&&!procurar(d).length){falhou("Ouvi "+d.length+" números: "+d.split("").join(" ")+". Diga o código de novo");return}
+    buscarTinta(d);
   }else if(passo==="escolha"){
     const n=opcoes.length===1&&/^(sim|ok)$/.test(k)?1:inteiro(k.replace(/^(o )?(numero |opcao |item )?/,""));
     if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);
@@ -484,6 +499,12 @@ $("fone").checked=!!S.fone;
 $("fone").onchange=()=>{S.fone=$("fone").checked;salvar();vez()};
 $("fala").checked=!S.mudo;
 $("fala").onchange=()=>{S.mudo=!$("fala").checked;salvar();if(S.mudo){if("speechSynthesis" in window)speechSynthesis.cancel();falando=false;liberaEm=0;ditas=[];vez()}};
+$("texto").oninput=()=>{
+  if(passo!=="tinta")return;
+  const v=$("texto").value.trim(),r=v.length<3?[]:procurar(v).slice(0,5),box=$("opcoes");
+  box.replaceChildren(...r.map(m=>{const b=el("button",traco(rotulo(m)));b.onclick=()=>{$("texto").value="";escolher(m)};return b}));
+  box.hidden=!r.length;
+};
 function comecar(){ir(S.local?"tinta":"local","Vamos começar")}
 let trava_tela=null;
 const manterTela=async()=>{try{if(navigator.wakeLock&&(!trava_tela||trava_tela.released))trava_tela=await navigator.wakeLock.request("screen")}catch(e){}};
