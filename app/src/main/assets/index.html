@@ -153,7 +153,7 @@ if(!Array.isArray(S.mats)){
   for(const m of (S.cores||"").split("\n").filter(l=>l.includes(";")).map(par))if(!S.mats.some(x=>x.cod===m.cod))S.mats.push(m);
   S.mats.forEach((m,i)=>m.id=i+1);delete S.cores;
 }
-let alvo=null,voltar="parado",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,downloads=null;
+let alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,downloads=null;
 
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("status").textContent="Este navegador não está guardando os dados. Salve o PDF antes de fechar."}};
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[.!?;:]+$/g,"").replace(/[.!?]+(\s|$)/g,"$1").trim();
@@ -166,7 +166,13 @@ function inteiro(t){
   if(/^\d+$/.test(t))return +t;
   const p=t.split(/\s+/).filter(w=>w!=="e");
   if(!p.length||!p.every(w=>w in PAL))return NaN;
-  return p.reduce((s,w)=>s+PAL[w],0);
+  let total=PAL[p[0]];
+  for(let i=1;i<p.length;i++){
+    const a=PAL[p[i-1]],b=PAL[p[i]];
+    if(!((a>=100&&b>0&&b<100)||(a>=20&&a<100&&b>0&&b<10)))return NaN;
+    total+=b;
+  }
+  return total;
 }
 function medida(t){
   t=norm(t).replace(/\b(centimetros?|cm|litros?)\b/g,"").replace(/(\d)[,.](\d)/g,"$1 virgula $2").trim().replace(/^(sao|deu|tem|medida|e de|da)\s+/,"");
@@ -241,6 +247,7 @@ function buscarTinta(texto){
 
 let ditas=[],erros=0,buf="",espera=0;
 function eco(h){
+  if(passo!=="escolha")return false;
   const k=chave(h);
   ditas=ditas.filter(d=>d.ate>Date.now());
   if(/^(qual|centimetros?|medida|lata|tinta|local|litros)$/.test(k))return true;
@@ -254,7 +261,7 @@ function falar(t){
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;
   falando=true;
-  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u)return;falando=false;liberaEm=Date.now()+1200;vez();setTimeout(vez,1250);clearTimeout(trava)};
+  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u)return;falando=false;liberaEm=0;vez();setTimeout(vez,1250);clearTimeout(trava)};
   atual=u;clearTimeout(trava);trava=setTimeout(fim,1500+t.length*90);
   u.onend=u.onerror=fim;
   speechSynthesis.speak(u);
@@ -280,9 +287,27 @@ function ficha(){
 let atual=null,trava=0;
 
 const PERG={local:"Qual é o local?",tinta:"Qual é a tinta?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
+// no app instalado, o reconhecimento só espera as palavras da pergunta atual
+const UNID="zero um uma dois duas três quatro cinco seis meia sete oito nove";
+const DEZ="dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa";
+function vocabulario(p){
+  if(!window.Android||!Android.vocabulario)return;
+  const w=t=>t.split(" ");
+  const nomes=()=>S.mats.flatMap(m=>{const n=m.nome.toLowerCase().replace(/[^a-zà-ú]+/g," ").trim();return[n,...n.split(" ").filter(x=>x.length>2)]}).filter(Boolean);
+  const lista={
+    local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
+    tinta:()=>[...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
+    escolha:()=>[...w("opção número sim um dois três quatro cinco seis sete oito nove"),...nomes()],
+    lata:()=>w("ave barco casa dente eva granel lata"),
+    medida:()=>w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ),
+    confirma:()=>w("sim não"),apagar:()=>w("sim não")
+  }[p];
+  const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","apagar último","finalizar"];
+  Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
+}
 const perg=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":PERG[p];
 function ir(p,antes="",aviso=""){
-  passo=p;$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
+  passo=p;parcial="";vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
   $("pergunta").textContent=perg(p);
   $("aviso").textContent=aviso;
   $("latas").hidden=p!=="lata";
@@ -347,7 +372,13 @@ function responder(texto){
     const n=S.regs.filter(r=>r.local===nome).length;
     salvar();ir("tinta","Local "+nome+(n?", já tem "+n+(n===1?" item":" itens"):""));
   }else if(passo==="tinta"){
-    buscarTinta(texto);
+    if(parcial&&/^apagar?$/.test(k)){parcial="";$("aviso").textContent="Código apagado. Diga de novo";return}
+    const d=digitos(texto);
+    if(d&&(parcial||d.length<6)){
+      const junto=parcial+d;
+      if(junto.length<6){parcial=junto;$("aviso").textContent="Código: "+junto.split("").join(" ")+" · faltam "+(6-junto.length);return}
+      parcial="";buscarTinta(junto);
+    }else{parcial="";buscarTinta(texto)}
   }else if(passo==="escolha"){
     const n=opcoes.length===1&&/^(sim|ok)$/.test(k)?1:inteiro(k.replace(/^(o )?(numero |opcao |item )?/,""));
     if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);

@@ -33,11 +33,9 @@ import java.util.Locale;
 /** Tela do inventário em WebView, com voz offline (Vosk) e fala do Android. */
 public class MainActivity extends Activity implements RecognitionListener {
     private static final String ENDERECO = "https://app.inventario.local/";
-    private static final String PALAVRAS = "[\"zero um uma dois duas três quatro cinco seis meia sete oito nove dez onze doze treze "
-            + "catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta "
-            + "oitenta noventa cem cento duzentos trezentos mil e vírgula meio ave barco casa dente eva granel litros "
-            + "centímetros cabine estoque depósito código número trocar local repetir medida tinta lata apagar último "
-            + "sim não finalizar opção\", \"[unk]\"]";
+    /** Palavras esperadas na pergunta atual; a tela atualiza a cada passo. */
+    private String palavras = "[\"cabine\", \"estoque\", \"[unk]\"]";
+    private boolean pausado;
 
     private WebView web;
     private Model modelo;
@@ -115,6 +113,7 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     private void fimDaFala(String id) {
         runOnUiThread(() -> {
+            pausado = false;
             if (servico != null) {
                 servico.reset();
                 servico.setPause(false);
@@ -135,9 +134,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         pedirEscuta = false;
         if (servico == null) {
             try {
-                reconhecedor = new Recognizer(modelo, 16000.0f, PALAVRAS);
+                reconhecedor = new Recognizer(modelo, 16000.0f, palavras);
                 servico = new SpeechService(reconhecedor, 16000.0f);
                 servico.startListening(this);
+                servico.setPause(pausado);
             } catch (IOException e) {
                 encerrar();
                 js("__voz.state('idle','upstream_error')");
@@ -182,14 +182,27 @@ public class MainActivity extends Activity implements RecognitionListener {
                     fimDaFala(String.valueOf(id));
                     return;
                 }
+                pausado = pausar;
                 if (servico != null) servico.setPause(pausar);
                 fala.speak(texto, TextToSpeech.QUEUE_FLUSH, null, String.valueOf(id));
             });
         }
 
         @JavascriptInterface
+        public void vocabulario(String lista) {
+            runOnUiThread(() -> {
+                if (lista.equals(palavras)) return;
+                palavras = lista;
+                if (servico == null) return;
+                encerrar();
+                comecar();
+            });
+        }
+
+        @JavascriptInterface
         public void calar() {
             runOnUiThread(() -> {
+                pausado = false;
                 if (fala != null) fala.stop();
                 if (servico != null) servico.setPause(false);
             });
