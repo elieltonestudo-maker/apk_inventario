@@ -64,7 +64,8 @@ li.reg{display:block}li.reg .linha{display:flex;align-items:center;gap:10px;marg
 li.reg .linha span:first-child{flex:1;color:var(--muted);font-size:15px}
 li button.del{color:var(--danger);border-color:var(--danger)}
 li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);color:#fff}
-#bapg{color:var(--danger)}
+#bapg,#blocal{color:var(--danger)}
+.onde button{font-size:15px}
 #simnao button.apaga{background:var(--queimado);border-color:var(--queimado);color:#fff}
 .lista{display:flex;flex-direction:column;gap:8px}.lista button{text-align:left}
 </style>
@@ -78,7 +79,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
     <button id="limpar">Limpar inventário</button>
     <div id="queda" class="muted"></div>
   </div>
-  <div class="onde"><div id="local"></div><button data-cmd="trocar local">Trocar local</button></div>
+  <div class="onde"><div id="local"></div><button data-cmd="editar local">Editar</button><button data-cmd="trocar local">Trocar local</button></div>
 </header>
 <div id="meio">
   <section id="painel" class="box" hidden>
@@ -130,6 +131,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
     <div id="opcoes" class="lista" hidden></div>
     <button id="cadastrar" hidden>Cadastrar este material</button>
     <div id="latas" class="grid" hidden></div>
+    <button id="blocal" data-cmd="apagar local" hidden>Apagar este local</button>
     <div id="simnao" class="row" hidden><button class="main" data-cmd="sim">Sim, salvar</button><button data-cmd="não">Não, medir de novo</button></div>
     <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir tinta">Repetir tinta</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
     <button id="mic" class="main">Começar</button>
@@ -153,7 +155,7 @@ if(!Array.isArray(S.mats)){
   for(const m of (S.cores||"").split("\n").filter(l=>l.includes(";")).map(par))if(!S.mats.some(x=>x.cod===m.cod))S.mats.push(m);
   S.mats.forEach((m,i)=>m.id=i+1);delete S.cores;
 }
-let alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,downloads=null;
+let alvoLocal="",alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,downloads=null;
 
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("status").textContent="Este navegador não está guardando os dados. Salve o PDF antes de fechar."}};
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[.!?;:]+$/g,"").replace(/[.!?]+(\s|$)/g,"$1").trim();
@@ -214,6 +216,8 @@ function digitos(t){
   fecha();
   return mil===null?out:String(mil*1000+(+out||0));
 }
+const PT={primer:"primeiro",red:"vermelho",blue:"azul",green:"verde",white:"branco",black:"preto",gray:"cinza",silver:"prata",sky:"céu",ice:"gelo",mint:"menta",apple:"maçã",ocean:"oceano",iron:"ferro",storm:"tempestade",metallic:"metálico",dark:"escuro"};
+const palavrasDe=m=>chave(m.cod+" "+m.nome).split(" ").flatMap(x=>Object.hasOwn(PT,x)?[x,chave(PT[x])]:[x]);
 function procurar(t){
   const k=chave(t).replace(/^codigo /,"");
   if(!k)return[];
@@ -227,7 +231,7 @@ function procurar(t){
   const igual=S.mats.filter(m=>chave(m.nome)===k||chave(m.cod)===k);
   if(igual.length)return igual;
   const p=k.split(" ");
-  return S.mats.filter(m=>{const w=chave(m.cod+" "+m.nome).split(" ");return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
+  return S.mats.filter(m=>{const w=palavrasDe(m);return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
 }
 function escolher(m){item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
 function buscarTinta(texto){
@@ -236,13 +240,13 @@ function buscarTinta(texto){
   if(!r.length&&d5.length===5){r=S.mats.filter(m=>[...m.cod].some((_,i)=>m.cod.slice(0,i)+m.cod.slice(i+1)===d5));quase=r.length>0}
   if(r.length===1&&!quase)return escolher(r[0]);
   if(!r.length){pendente=texto.trim().replace(/[.!?]+$/,"");falhou("Não achei "+pendente+". Repita o nome ou o código");$("cadastrar").hidden=false;return}
-  if(r.length>9){falhou(r.length+" materiais parecidos. Diga o nome mais completo ou o código");return}
+  if(r.length>20){falhou(r.length+" materiais parecidos. Diga o nome mais completo ou o código");return}
   opcoes=r;
   const box=$("opcoes");box.replaceChildren();
   r.forEach((m,i)=>{const b=el("button",(i+1)+". "+traco(rotulo(m)));b.onclick=()=>escolher(m);box.append(b)});
   ir("escolha");
-  $("aviso").textContent='Para adiantar, diga "opção" e o número';
-  falar(r.map((m,i)=>(i+1)+", "+m.nome).join(". ")+". Qual número?");
+  $("aviso").textContent='Toque ou diga o número. Diga "ler opções" para ouvir';
+  falar(r.length+(r.length===1?" opção":" opções")+" na tela. Diga o número");
 }
 
 let ditas=[],erros=0,buf="",espera=0;
@@ -286,14 +290,14 @@ function ficha(){
 }
 let atual=null,trava=0;
 
-const PERG={local:"Qual é o local?",tinta:"Qual é a tinta?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
+const PERG={local:"Qual é o local?",tinta:"Qual é a tinta?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
 // no app instalado, o reconhecimento só espera as palavras da pergunta atual
 const UNID="zero um uma dois duas três quatro cinco seis meia sete oito nove";
 const DEZ="dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa";
 function vocabulario(p){
   if(!window.Android||!Android.vocabulario)return;
   const w=t=>t.split(" ");
-  const nomes=()=>S.mats.flatMap(m=>{const n=m.nome.toLowerCase().replace(/[^a-zà-ú]+/g," ").trim();return[n,...n.split(" ").filter(x=>x.length>2)]}).filter(Boolean);
+  const nomes=()=>S.mats.flatMap(m=>{const n=m.nome.toLowerCase().replace(/[^a-zà-ú]+/g," ").trim();const w_=n.split(" ");return[n,...w_.filter(x=>x.length>2),...w_.filter(x=>Object.hasOwn(PT,x)).map(x=>PT[x])]}).filter(Boolean);
   const nome=n=>{
     const u=UNID.split(" ").filter(x=>!["uma","duas","meia"].includes(x)),d=DEZ.split(" ").filter(x=>x!=="quatorze");
     if(n<10)return u[n];
@@ -306,14 +310,15 @@ function vocabulario(p){
     return[um,um.replace(/seis/g,"meia"),pares];
   });
   const lista={
+    renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
-    escolha:()=>[...w("opção número sim um dois três quatro cinco seis sete oito nove"),...nomes()],
-    lata:()=>w("ave barco casa dente eva granel lata"),
-    medida:()=>w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ),
+    escolha:()=>[...w("opção opções ler número sim "+UNID+" "+DEZ),...nomes()],
+    lata:()=>[...w("ave barco casa dente eva granel lata letra a bê cê dê é e gê"),"letra a","letra bê","letra cê","letra dê","letra é"],
+    medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
-  const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","apagar último","finalizar"];
+  const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","apagar último","finalizar","editar","editar local","apagar local"];
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
 const perg=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":PERG[p];
@@ -323,6 +328,7 @@ function ir(p,antes="",aviso=""){
   $("aviso").textContent=aviso;
   $("latas").hidden=p!=="lata";
   $("opcoes").hidden=p!=="escolha";
+  $("blocal").hidden=p!=="renomear";
   $("cadastrar").hidden=true;
   $("simnao").hidden=p!=="confirma"&&p!=="apagar";
   const [bs,bn]=$("simnao").children;
@@ -358,25 +364,43 @@ function responder(texto){
     if(rep[3]==="lata"){delete item.lata;ir("lata")}else ir("medida");
     return;
   }
+  if(/^(ler|repetir)( as)? opcoes$/.test(k)&&passo==="escolha"){falar(opcoes.map((m,i)=>(i+1)+", "+m.nome).join(". "));return}
+  if(/^(editar|corrigir)( o)?( local)?$/.test(k)){
+    if(!S.local){ir("local");return}
+    item={};ir("renomear","Local atual "+S.local);return;
+  }
+  if(/^(apagar|excluir)( o)? local$/.test(k)){
+    if(!S.local)return;
+    const n=S.regs.filter(r=>r.local===S.local).length;
+    alvoLocal=S.local;alvo=null;voltar=passo==="renomear"?"tinta":passo;
+    ir("apagar","",S.local+" com "+n+(n===1?" item":" itens"));return;
+  }
   if(/^(trocar|mudar)( de| o)? local$/.test(k)){item={};ir("local");return}
   if(/^apagar?( o)? ultimo$/.test(k)){
     const r=S.regs.filter(x=>x.local===S.local).pop();
     if(!r){$("aviso").textContent="Não há registro neste local para apagar";falar("Não há registro para apagar");return}
     if(passo!=="apagar")voltar=passo;
-    alvo=r;
+    alvo=r;alvoLocal="";
     ir("apagar","Último item, "+r.tinta.replace(/^\d+ /,""),traco(r.tinta)+" · "+num(r.l)+" L");
     return;
   }
   if(passo==="apagar"){
     const sim=/^(sim|ok|isso|confirma|confirmar|pode apagar)$/.test(k);
     if(!sim&&!/^(nao|cancelar|manter)$/.test(k)){falhou("Diga sim ou não");return}
+    if(sim&&alvoLocal){S.regs=S.regs.filter(x=>x.local!==alvoLocal);S.local="";alvoLocal="";item={};salvar();ir("local","Local apagado");return}
     if(sim){S.regs=S.regs.filter(x=>x!==alvo);salvar();if(item.id===alvo.id||item.corrige===alvo.id)item={}}
+    alvoLocal="";
     const msg=sim?"Apagado":"Mantido";
     if(voltar==="parado"){ir("parado");$("ouvido").textContent=msg}
     else ir(voltar,msg);
     return;
   }
-  if(passo==="local"){
+  if(passo==="renomear"){
+    const novo=nomeLocal(texto);
+    if(!novo){falhou("Diga o nome do local");return}
+    for(const r of S.regs)if(r.local===S.local)r.local=novo;
+    S.local=novo;salvar();ir("tinta","Local corrigido para "+novo);
+  }else if(passo==="local"){
     const nome=nomeLocal(texto);
     if(!nome){falhou("Diga o nome do local");return}
     S.local=nome;item={};
