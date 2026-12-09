@@ -196,7 +196,7 @@ function lata(t){
 }
 const rotulo=m=>m.cod?m.cod+" "+m.nome:m.nome;
 const traco=t=>t.replace(/^(\d{4,}) /,"$1 - ");
-const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").replace(/\b(prime|praime|praimer|primar|primeiro|primeira)\b/g,"primer").replace(/\b(grei|greis)\b/g,"gray").replace(/\b(darque|darqui)\b/g,"dark").trim();
+const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").replace(/\b(prime|praime|praimer|primar|primeiro|primeira)\b/g,"primer").replace(/\b(grei|greis)\b/g,"gray").replace(/\b(darque|darqui)\b/g,"dark").replace(/\b(corrente|currante)\b/g,"currant").replace(/\b(frete|fred)\b/g,"red").trim();
 const NUM=Object.assign({},PAL,{meia:6,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900});
 function digitos(t){
   const w=chave(t).replace(/^((e|o) )?(codigo|numero)( (e|numero))? /,"").split(" ");
@@ -316,7 +316,7 @@ function vocabulario(p){
   const lista={
     renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
-    tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro darque grei cinza escuro".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
+    tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim "+UNID+" "+DEZ),...nomes()],
     lata:()=>[...w("ave barco casa dente eva fada granel lata letra a bê cê dê é e efe gê"),"letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ)],
@@ -706,6 +706,7 @@ desenhar();
   // "opção 2" vale mesmo com o app lendo a lista: ele nunca diz essas palavras antes dos números
   const adiantar=text=>{
     if(passo!=="escolha")return false;
+    if(falando&&/\bopcao\b/.test(chave(text))){speechSynthesis.cancel();falando=false}
     const m=[...chave(text).matchAll(ATALHO)].pop(),op=m&&opcoes[inteiro(m[1])-1];
     if(!op)return false;
     pulou=Date.now();buf="";clearTimeout(espera);
