@@ -25,7 +25,7 @@
       let fone = false;
       try { fone = !!JSON.parse(localStorage.getItem("inventario-v1") || "{}").fone; } catch (e) {}
       // sem fone, o microfone pausa enquanto o app fala (menos na lista de opções)
-      Android.falar(u.text, seq, !fone && !u.text.includes("Qual número"));
+      Android.falar(u.text, seq, false);
     }
   } });
   const dictation = {
