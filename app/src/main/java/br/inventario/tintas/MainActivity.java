@@ -114,10 +114,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     private void fimDaFala(String id) {
         runOnUiThread(() -> {
             pausado = false;
-            if (servico != null) {
-                servico.reset();
-                servico.setPause(false);
-            }
+            if (servico != null) servico.setPause(false);
             web.evaluateJavascript("__fim(" + id + ")", null);
         });
     }
