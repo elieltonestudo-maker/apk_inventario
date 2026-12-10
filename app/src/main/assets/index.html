@@ -166,7 +166,7 @@ const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[
 const num=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:2});
 const num3=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:3});
 
-const PAL={zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100};
+const PAL={meia:6,zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100};
 function inteiro(t){
   t=t.trim();
   if(/^\d+$/.test(t))return +t;
@@ -190,12 +190,32 @@ function medida(t){
   if(b!==undefined){const d=/^\d+$/.test(b.trim())?b.trim():String(inteiro(b));v+=Number("0."+d)}
   return meio?v+0.5:v;
 }
+const FORMA={A:"redonda",B:"redonda",C:"redonda",D:"redonda",E:"quadrada",F:"quadrada"};
+const rotuloLata=k=>k==="G"?"Granel":num(LATAS[k].cap)+" L "+FORMA[k];
+function porLitros(t){
+  let k=chave(t).replace(/\b(lata|de|a|o)\b/g," ").replace(/\s+/g," ").trim();
+  let forma="";
+  if(/\b(redonda|redondo|erre|r|re)\b/.test(k))forma="R";
+  else if(/\b(quadrada|quadrado|que|ke|q|cu)\b/.test(k))forma="Q";
+  if(item&&item.pend18&&forma&&!/\d|litro/.test(k)&&!/[a-z]{3,}/.test(k.replace(/redond[ao]|quadrad[ao]/,"").trim())){delete item.pend18;return forma==="R"?"C":"F"}
+  k=k.replace(/\b(redonda|redondo|erre|r|re|quadrada|quadrado|que|ke|q|cu|litros?)\b/g,"").trim();
+  if(!k)return"";
+  const n=medida(k);
+  if(!(n>0))return"";
+  if(n===3)return"A";
+  if(n===3.6||n===3.5)return"B";
+  if(n===5)return"E";
+  if(n===20)return"D";
+  if(n===18){if(forma==="R")return"C";if(forma==="Q")return"F";return"18?"}
+  return"";
+}
 function lata(t){
+  const lit=porLitros(t);if(lit)return lit;
   t=norm(t).replace(/^(e|eh) (a|o) /,"").replace(/\b(lata|letra)\b/,"").trim();
   const nomes={ave:"A",have:"A",barco:"B",casa:"C",dente:"D",eva:"E",granel:"G",fada:"F",efe:"F","letra efe":"F"};
   const dito=t.replace(/^[a-g]( de)? /,"");
   if(Object.hasOwn(nomes,dito))return nomes[dito];
-  const m={f:"F",efe:"F",g:"G",ge:"G",gue:"G",granel:"G","a granel":"G","g de gato":"G",a:"A",amor:"A",um:"A","1":"A","a de amor":"A",b:"B",be:"B",bola:"B",dois:"B","2":"B","b de bola":"B",c:"C",ce:"C",se:"C",casa:"C",tres:"C","3":"C","c de casa":"C",d:"D",de:"D",dado:"D",quatro:"D","4":"D","d de dado":"D",e:"E",eh:"E",escola:"E",cinco:"E","5":"E","e de escola":"E"};
+  const m={f:"F",efe:"F",g:"G",ge:"G",gue:"G",granel:"G","a granel":"G","g de gato":"G",a:"A",amor:"A","a de amor":"A",b:"B",be:"B",bola:"B","b de bola":"B",c:"C",ce:"C",se:"C",casa:"C","c de casa":"C",d:"D",de:"D",dado:"D","d de dado":"D",e:"E",eh:"E",escola:"E","e de escola":"E"};
   return m[t];
 }
 const rotulo=m=>m.cod?m.cod+" "+m.nome:m.nome;
@@ -292,7 +312,7 @@ function ficha(){
   d.append(el("strong",item.salvo?"Último salvo":"Item atual"));
   par_("Material",traco(item.tinta));
   if(item.lata==="G"){par_("Tipo","G · Granel, sem conversão");d.lastChild.prepend(icone("G"));}
-  if(c){par_("Lata",item.lata+" · "+c.n+", "+num(c.cap)+" L");d.lastChild.prepend(icone(item.lata));par_("Conversão",num3(c.f)+" L por cm")}
+  if(c){par_("Lata",num(c.cap)+" L · "+c.n);d.lastChild.prepend(icone(item.lata));par_("Conversão",num3(c.f)+" L por cm")}
   if(item.cm){par_("Medida",num(item.cm)+" cm");par_("Conta",num(item.cm)+" × "+num3(c.f))}
   if(item.l){d.append(el("dt","Resultado"),el("dd",num(item.l)+" L","resultado"))}
 }
@@ -322,7 +342,7 @@ function vocabulario(p){
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim "+UNID+" "+DEZ),...nomes()],
-    lata:()=>[...w("ave barco casa dente eva fada granel lata letra a bê cê dê é e efe gê"),"letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
+    lata:()=>[...w("litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"três vírgula seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
@@ -431,8 +451,10 @@ function responder(texto){
     if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);
   }else if(passo==="lata"){
     const l=lata(texto);
-    if(!l){falhou("Não entendi a lata. Diga ave, barco, casa, dente, eva, fada ou granel");return}
-    item.lata=l;ir("medida",l==="G"?"Granel":"Lata "+NOMES[l]+", conversão "+num3(LATAS[l].f));
+    if(l==="18?"){item.pend18=true;$("aviso").textContent="18 litros: redonda ou quadrada?";erros=0;falar("Dezoito litros. Redonda ou quadrada?");return}
+    if(!l){falhou("Não entendi a lata. Diga 3, 3,6, 5, 18 redonda, 18 quadrada, 20 litros ou granel");return}
+    delete item.pend18;
+    item.lata=l;ir("medida",l==="G"?"Granel":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f));
   }else if(passo==="medida"){
     const cm=medida(texto);
     const granel=item.lata==="G";
@@ -460,7 +482,7 @@ function totais(){
   return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
 }
 function linha(texto,valor){const li=el("li");li.append(el("span",texto),el("span",valor,"total"));return li}
-const detalhe=(r,sep)=>r.lata==="G"?"granel"+sep+num(r.l)+" L":"lata "+r.lata+sep+num(r.cm)+" cm = "+num(r.l)+" L";
+const detalhe=(r,sep)=>r.lata==="G"?"granel"+sep+num(r.l)+" L":rotuloLata(r.lata)+sep+num(r.cm)+" cm = "+num(r.l)+" L";
 function nomeLocal(t){
   const w=t.trim().replace(/[.!?,]+(\s|$)/g,"$1").replace(/([a-zà-ú])(\d)/gi,"$1 $2").split(/\s+/);
   const out=[];let n=null,e="";
@@ -487,7 +509,7 @@ function itemLista(r){
     if(Date.now()-armado<400)return;
     S.regs=S.regs.filter(x=>x.id!==r.id);salvar();desenhar();
   };
-  linha_.append(el("span",r.lata==="G"?"Granel":"Lata "+r.lata+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
+  linha_.append(el("span",r.lata==="G"?"Granel":rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
   li.append(el("div",traco(r.tinta)),linha_);return li;
 }
 function desenhar(){
@@ -514,9 +536,9 @@ function desenhar(){
 }
 
 for(const [k,c] of Object.entries(LATAS)){
-  const b=el("button",k+" · "+NOMES[k]);b.prepend(icone(k));b.append(el("small",num(c.cap)+" L"));b.title=c.n;b.onclick=()=>responder(k);$("latas").append(b);
+  const b=el("button",num(c.cap)+" L");b.prepend(icone(k));b.append(el("small",FORMA[k]));b.title=c.n;b.onclick=()=>responder(k);$("latas").append(b);
 }
-{const b=el("button","G · Granel");b.prepend(icone("G"));b.append(el("small","em litros"));b.onclick=()=>responder("G");$("latas").append(b)}
+{const b=el("button","Granel");b.prepend(icone("G"));b.append(el("small","em litros"));b.onclick=()=>responder("G");$("latas").append(b)}
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
   const c=b.dataset.cmd;
   if(c==="trocar local")aba("contagem");
@@ -635,7 +657,7 @@ function textoCSV(){
   for(const r of S.regs){
     const m=r.tinta.match(/^(\d{4,}) (.*)$/),cod=m?m[1]:"",nome=m?m[2]:r.tinta;
     const c=cod.startsWith("0")?'="'+cod+'"':campo(cod);
-    linhas.push([campo(r.local),c,campo(nome),campo(r.lata==="G"?"Granel":r.lata),campo(r.cm?num(r.cm):""),campo(num(r.l).replace(/\./g,"")),campo(r.quando?new Date(r.quando).toLocaleString("pt-BR"):"")].join(";"));
+    linhas.push([campo(r.local),c,campo(nome),campo(r.lata==="G"?"Granel":r.lata+" - "+rotuloLata(r.lata)),campo(r.cm?num(r.cm):""),campo(num(r.l).replace(/\./g,"")),campo(r.quando?new Date(r.quando).toLocaleString("pt-BR"):"")].join(";"));
   }
   return "\ufeff"+linhas.join("\r\n");
 }
