@@ -199,6 +199,7 @@ function porLitros(t){
   if(/\b(redonda|redondo|erre|r|re)\b/.test(k))forma="R";
   else if(/\b(quadrada|quadrado|que|ke|q|cu)\b/.test(k))forma="Q";
   if(item&&item.pend18&&forma&&!/\d|litro/.test(k)&&!/[a-z]{3,}/.test(k.replace(/redond[ao]|quadrad[ao]/,"").trim())){delete item.pend18;return forma==="R"?"C":"F"}
+  if(/^(tres|3) (e |virgula |ponto )?(seis|6)$/.test(k.replace(/\b(redonda|redondo|erre|r|re|quadrada|quadrado|que|ke|q|cu|litros?)\b/g,"").replace(/\s+/g," ").trim()))return"B";
   k=k.replace(/\b(redonda|redondo|erre|r|re|quadrada|quadrado|que|ke|q|cu|litros?)\b/g,"").trim();
   if(!k)return"";
   const n=medida(k);
@@ -221,7 +222,7 @@ function lata(t){
 }
 const rotulo=m=>m.cod?m.cod+" "+m.nome:m.nome;
 const traco=t=>t.replace(/^(\d{4,}) /,"$1 - ");
-const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").replace(/\b(prime|praime|praimer|primar|primeiro|primeira|primeiros|prima|primo|plimer|premier)\b/g,"primer").replace(/\b(grei|greis)\b/g,"gray").replace(/\b(darque|darqui)\b/g,"dark").replace(/\b(corrente|currante)\b/g,"currant").replace(/\b(frete|fred)\b/g,"red").trim();
+const chave=t=>norm(t).replace(/[^a-z0-9]+/g," ").replace(/\bgrey\b/g,"gray").replace(/\b(hum|huum|uns)\b/g,"um").replace(/\b(prime|praime|praimer|primar|primeiro|primeira|primeiros|prima|primo|plimer|premier)\b/g,"primer").replace(/\b(grei|greis)\b/g,"gray").replace(/\b(darque|darqui)\b/g,"dark").replace(/\b(corrente|currante)\b/g,"currant").replace(/\b(frete|fred)\b/g,"red").trim();
 const NUM=Object.assign({},PAL,{meia:6,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900});
 function digitos(t){
   const w=chave(t).replace(/^((e|o) )?(codigo|numero)( (e|numero))? /,"").split(" ");
@@ -259,9 +260,17 @@ function procurar(t){
   return S.mats.filter(m=>{const w=palavrasDe(m);return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
 }
 function escolher(m){item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
+// lê uma opção por vez e escuta no intervalo: "esse" ou o número escolhe, sem esperar a lista toda
+let leitura=0,lidaOp=0;
 function lerOpcoes(){
-  const lista=opcoes.slice(0,10).map((m,i)=>(i+1)+", "+m.nome.replace(/\s*-\s*/g," ").replace(/[()]/g,"")).join(". ");
-  falar(lista+(opcoes.length>10?". Mais "+(opcoes.length-10)+" na tela":"")+". Qual número?");
+  const id=++leitura;let i=0;lidaOp=0;
+  const nomes=opcoes.slice(0,10).map(m=>m.nome.replace(/\s*-\s*/g," ").replace(/[()]/g,""));
+  const prox=()=>{
+    if(id!==leitura||passo!=="escolha")return;
+    if(i>=nomes.length){lidaOp=0;falar((opcoes.length>10?"Mais "+(opcoes.length-10)+" na tela. ":"")+"Qual número?");return}
+    lidaOp=i+1;falar((i?"":"Qual destes? ")+(i+1)+", "+nomes[i],()=>setTimeout(prox,1300));i++;
+  };
+  prox();
 }
 function buscarTinta(texto){
   let r=procurar(texto),quase=false;
@@ -282,18 +291,18 @@ let ditas=[],erros=0,buf="",espera=0;
 function eco(h){
   const k=chave(h);
   ditas=ditas.filter(d=>d.ate>Date.now());
-  if(/^(qual|centimetros?|medida|lata|tinta|local|litros)$/.test(k))return true;
+  if(/^(qual|centimetros?|medida|lata|tinta|local|litros|proximo)$/.test(k))return true;
   const w=k.split(" ");
   if(w.length>=3&&ditas.some(d=>{const f=d.t.split(" ");return w.filter(x=>f.includes(x)).length/w.length>=0.75}))return true;
   return ditas.some(d=>k.includes(d.perg)||(k.includes(" ")&&(" "+d.t+" ").includes(" "+k+" ")));
 }
-function falar(t){
+function falar(t,cb){
   if(!("speechSynthesis" in window)||!$("fala").checked)return;
   const dita={t:chave(t),perg:chave(perg(passo)),ate:Date.now()+60000};ditas.push(dita);
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;
   falando=true;
-  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u)return;falando=false;liberaEm=Date.now()+400;vez();setTimeout(vez,1250);clearTimeout(trava)};
+  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u)return;falando=false;liberaEm=Date.now()+250;vez();setTimeout(vez,1250);clearTimeout(trava);if(cb)cb()};
   atual=u;clearTimeout(trava);trava=setTimeout(fim,1500+t.length*90);
   u.onend=u.onerror=fim;
   speechSynthesis.speak(u);
@@ -341,8 +350,8 @@ function vocabulario(p){
     renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
-    escolha:()=>[...w("opção opções ler repetir nomes nome número sim "+UNID+" "+DEZ),...nomes()],
-    lata:()=>[...w("litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"três vírgula seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
+    escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+UNID+" "+DEZ),...nomes()],
+    lata:()=>[...w("litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
@@ -350,10 +359,10 @@ function vocabulario(p){
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
 const perg=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":PERG[p];
-const FALADA={local:"Local?",tinta:"Tinta?",lata:"Lata?",medida:"Medida?"};
+const FALADA={local:"Local?",tinta:"Próximo!",lata:"Lata?",medida:"Medida?"};
 const falada=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":FALADA[p]||PERG[p];
 function ir(p,antes="",aviso=""){
-  passo=p;mudouEm=Date.now();parcial="";if(p==="lata"){delete item.forma;delete item.pend18}vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
+  leitura++;passo=p;mudouEm=Date.now();parcial="";if(p==="lata"){delete item.forma;delete item.pend18}vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
   $("pergunta").textContent=perg(p);
   $("aviso").textContent=aviso;
   $("latas").hidden=p!=="lata";
@@ -366,7 +375,7 @@ function ir(p,antes="",aviso=""){
   bs.classList.toggle("apaga",p==="apagar");
   bn.textContent=p==="apagar"?"Não, manter":"Não, medir de novo";
   desenhar();ficha();vez();
-  falar([antes,aviso,falada(p)].filter(Boolean).join(". "));
+  if(p!=="escolha")falar([antes,aviso,falada(p)].filter(Boolean).join(". "));
 }
 function gravar(){
   const dados={quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:item.lata,cm:item.cm,l:item.l};
@@ -450,6 +459,7 @@ function responder(texto){
     if(d.length>6&&!procurar(d).length){falhou("Ouvi "+d.length+" números: "+d.split("").join(" ")+". Diga o código de novo");return}
     buscarTinta(d);
   }else if(passo==="escolha"){
+    if(lidaOp&&/^(esse|este|essa|isso|esse mesmo|sim|certo)$/.test(k)){escolher(opcoes[lidaOp-1]);return}
     const n=opcoes.length===1&&/^(sim|ok)$/.test(k)?1:inteiro(k.replace(/^(o )?(numero |opcao |item )?/,""));
     if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);
   }else if(passo==="lata"){
@@ -746,6 +756,7 @@ desenhar();
   // "opção 2" vale mesmo com o app lendo a lista: ele nunca diz essas palavras antes dos números
   const adiantar=text=>{
     if(passo!=="escolha")return false;
+    if(lidaOp&&/^(esse|este|essa|isso)$/.test(chave(text))){speechSynthesis.cancel();falando=false;pulou=Date.now();buf="";clearTimeout(espera);escolher(opcoes[lidaOp-1]);return true}
     if(falando&&/\bopcao\b/.test(chave(text))){speechSynthesis.cancel();falando=false}
     const m=[...chave(text).matchAll(ATALHO)].pop(),op=m&&opcoes[inteiro(m[1])-1];
     if(!op)return false;

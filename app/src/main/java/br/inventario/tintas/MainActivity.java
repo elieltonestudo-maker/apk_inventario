@@ -36,6 +36,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     /** Palavras esperadas na pergunta atual; a tela atualiza a cada passo. */
     private String palavras = "[\"cabine\", \"estoque\", \"[unk]\"]";
     private boolean pausado;
+    private int ultimoId;
 
     private WebView web;
     private Model modelo;
@@ -113,8 +114,13 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     private void fimDaFala(String id) {
         runOnUiThread(() -> {
+            // fala já substituída por outra (QUEUE_FLUSH): ignora, senão o microfone acorda no meio da fala nova
+            if (!id.equals(String.valueOf(ultimoId))) return;
+            if (servico != null) {
+                if (pausado) servico.reset();
+                servico.setPause(false);
+            }
             pausado = false;
-            if (servico != null) servico.setPause(false);
             web.evaluateJavascript("__fim(" + id + ")", null);
         });
     }
@@ -175,6 +181,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public void falar(String texto, int id, boolean pausar) {
             runOnUiThread(() -> {
+                ultimoId = id;
                 if (!falaPronta) {
                     fimDaFala(String.valueOf(id));
                     return;
@@ -199,6 +206,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         @JavascriptInterface
         public void calar() {
             runOnUiThread(() -> {
+                ultimoId = -1;
                 pausado = false;
                 if (fala != null) fala.stop();
                 if (servico != null) servico.setPause(false);
