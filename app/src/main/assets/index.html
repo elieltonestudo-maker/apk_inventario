@@ -147,7 +147,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
 <script>
 const LATAS={A:{n:"Redonda pequena",cap:3,f:0.2},B:{n:"Redonda pequena",cap:3.6,f:0.215},C:{n:"Redonda grande",cap:18,f:0.6},D:{n:"Redonda grande",cap:20,f:0.615},E:{n:"Quadrada pequena",cap:5,f:0.18},F:{n:"Quadrada grande",cap:18,f:0.57}};
 const KEY="inventario-v1";
-const ICONES={"A": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M18 23H44V43C44 45.2 38.2 47 31 47C23.8 47 18 45.2 18 43V23Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"23\" rx=\"13\" ry=\"3.5\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"23\" rx=\"9.5\" ry=\"2\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M18 26.5C15.5 26.5 15.5 31 18 31\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M44 26.5C46.5 26.5 46.5 31 44 31\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M16.5 29C16.5 36.5 23 41 31 41C39 41 45.5 36.5 45.5 29\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"39.2\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "B": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M17 20H45V44C45 46.4 38.7 48.5 31 48.5C23.3 48.5 17 46.4 17 44V20Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"20\" rx=\"14\" ry=\"3.8\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"20\" rx=\"10.2\" ry=\"2.2\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M17 24C14.5 24 14.5 28.5 17 28.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M45 24C47.5 24 47.5 28.5 45 28.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M15.5 26.5C15.5 35 22.4 40 31 40C39.6 40 46.5 35 46.5 26.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"38.2\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "C": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M16 17H46L44 46C44 48.5 38.2 50.5 31 50.5C23.8 50.5 18 48.5 18 46L16 17Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"17\" rx=\"15\" ry=\"3.8\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"17\" rx=\"11\" ry=\"2.2\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M16.3 22.5C20 25 42 25 45.7 22.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M14.5 22C14.5 31.5 21.8 37.5 31 37.5C40.2 37.5 47.5 31.5 47.5 22\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"35.8\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "D": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M15 15H47L44.5 47.5C44.5 50 38.5 52 31 52C23.5 52 17.5 50 17.5 47.5L15 15Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"15\" rx=\"16\" ry=\"4\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"15\" rx=\"11.8\" ry=\"2.3\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M15.4 20.5C19.5 23 42.5 23 46.6 20.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M15.8 24.5C19.8 27 42.2 27 46.2 24.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M13.5 20.5C13.5 31 21.3 37.5 31 37.5C40.7 37.5 48.5 31 48.5 20.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"35.8\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "E": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><rect x=\"18\" y=\"19\" width=\"26\" height=\"30\" rx=\"3\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 22.5H44\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M18 46H44\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M21 19V16H27V19\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M30 19V16.8C30 16.1 30.6 15.5 31.3 15.5H39.7C40.4 15.5 41 16.1 41 16.8V19\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>", "F": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><rect x=\"16\" y=\"15\" width=\"30\" height=\"36\" rx=\"3\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 19H46\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M16 47.5H46\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M20 15V11.5H27V15\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M19 11.5H28\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M31 15V12.8C31 12.1 31.6 11.5 32.3 11.5H40.7C41.4 11.5 42 12.1 42 12.8V15\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M21 24L41 42\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-opacity=\"0.35\" stroke-linecap=\"round\"/><path d=\"M41 24L21 42\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-opacity=\"0.35\" stroke-linecap=\"round\"/></svg>", "G": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M32 11C32 11 17 29.5 17 40C17 48.3 23.7 55 32 55C40.3 55 47 48.3 47 40C47 29.5 32 11 32 11Z\" fill=\"currentColor\" fill-opacity=\"0.14\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M23.5 40.5C23.5 45.2 27.3 49 32 49\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>"};
+const ICONES={"H": "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" fill=\"none\"><path d=\"M19 15H43V51C43 52.8 37.6 54.2 31 54.2C24.4 54.2 19 52.8 19 51V15Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18.3 50.8C18.3 52.8 24 54.5 31 54.5C38 54.5 43.7 52.8 43.7 50.8\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><ellipse cx=\"31\" cy=\"15\" rx=\"12.5\" ry=\"2.8\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"15\" rx=\"9\" ry=\"1.6\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-opacity=\"0.6\"/><path d=\"M26.5 9.5H35.5V14.2C35.5 14.9 33.5 15.4 31 15.4C28.5 15.4 26.5 14.9 26.5 14.2V9.5Z\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"9.5\" rx=\"4.5\" ry=\"1.3\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M28.5 10.8V14.5\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\"/><path d=\"M31 11V14.8\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\"/><path d=\"M33.5 10.8V14.5\" stroke=\"currentColor\" stroke-width=\"1.1\" stroke-linecap=\"round\"/></svg>", "A": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M18 23H44V43C44 45.2 38.2 47 31 47C23.8 47 18 45.2 18 43V23Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"23\" rx=\"13\" ry=\"3.5\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"23\" rx=\"9.5\" ry=\"2\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M18 26.5C15.5 26.5 15.5 31 18 31\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M44 26.5C46.5 26.5 46.5 31 44 31\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M16.5 29C16.5 36.5 23 41 31 41C39 41 45.5 36.5 45.5 29\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"39.2\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "B": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M17 20H45V44C45 46.4 38.7 48.5 31 48.5C23.3 48.5 17 46.4 17 44V20Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"20\" rx=\"14\" ry=\"3.8\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"20\" rx=\"10.2\" ry=\"2.2\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M17 24C14.5 24 14.5 28.5 17 28.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M45 24C47.5 24 47.5 28.5 45 28.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M15.5 26.5C15.5 35 22.4 40 31 40C39.6 40 46.5 35 46.5 26.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"38.2\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "C": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M16 17H46L44 46C44 48.5 38.2 50.5 31 50.5C23.8 50.5 18 48.5 18 46L16 17Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"17\" rx=\"15\" ry=\"3.8\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"17\" rx=\"11\" ry=\"2.2\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M16.3 22.5C20 25 42 25 45.7 22.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M14.5 22C14.5 31.5 21.8 37.5 31 37.5C40.2 37.5 47.5 31.5 47.5 22\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"35.8\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "D": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M15 15H47L44.5 47.5C44.5 50 38.5 52 31 52C23.5 52 17.5 50 17.5 47.5L15 15Z\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><ellipse cx=\"31\" cy=\"15\" rx=\"16\" ry=\"4\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.8\"/><ellipse cx=\"31\" cy=\"15\" rx=\"11.8\" ry=\"2.3\" stroke=\"currentColor\" stroke-width=\"1.2\"/><path d=\"M15.4 20.5C19.5 23 42.5 23 46.6 20.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M15.8 24.5C19.8 27 42.2 27 46.2 24.5\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M13.5 20.5C13.5 31 21.3 37.5 31 37.5C40.7 37.5 48.5 31 48.5 20.5\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"27\" y=\"35.8\" width=\"8\" height=\"3.2\" rx=\"1.6\" style=\"fill:var(--card)\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>", "E": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><rect x=\"18\" y=\"19\" width=\"26\" height=\"30\" rx=\"3\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M18 22.5H44\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M18 46H44\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M21 19V16H27V19\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M30 19V16.8C30 16.1 30.6 15.5 31.3 15.5H39.7C40.4 15.5 41 16.1 41 16.8V19\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>", "F": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><rect x=\"16\" y=\"15\" width=\"30\" height=\"36\" rx=\"3\" fill=\"currentColor\" fill-opacity=\"0.12\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M16 19H46\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M16 47.5H46\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"M20 15V11.5H27V15\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M19 11.5H28\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M31 15V12.8C31 12.1 31.6 11.5 32.3 11.5H40.7C41.4 11.5 42 12.1 42 12.8V15\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M21 24L41 42\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-opacity=\"0.35\" stroke-linecap=\"round\"/><path d=\"M41 24L21 42\" stroke=\"currentColor\" stroke-width=\"1.2\" stroke-opacity=\"0.35\" stroke-linecap=\"round\"/></svg>", "G": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\" fill=\"none\" aria-hidden=\"true\"><path d=\"M32 11C32 11 17 29.5 17 40C17 48.3 23.7 55 32 55C40.3 55 47 48.3 47 40C47 29.5 32 11 32 11Z\" fill=\"currentColor\" fill-opacity=\"0.14\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/><path d=\"M23.5 40.5C23.5 45.2 27.3 49 32 49\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>"};
 function icone(k){const s=document.createElement("span");s.className="ic"+(k==="G"?" ic-g":"");s.innerHTML=ICONES[k]||"";return s}
 const NOMES={A:"Ave",B:"Barco",C:"Casa",D:"Dente",E:"Eva",F:"Fada"};
 const PADRAO="";
@@ -191,8 +191,9 @@ function medida(t){
   if(b!==undefined){const d=/^\d+$/.test(b.trim())?b.trim():String(inteiro(b));v+=Number("0."+d)}
   return meio?v+0.5:v;
 }
-const FORMA={A:"redonda",B:"redonda",C:"redonda",D:"redonda",E:"quadrada",F:"quadrada"};
-const rotuloLata=k=>k==="G"?"Granel":num(LATAS[k].cap)+" L "+FORMA[k];
+const FORMA={H:"1/4",A:"redonda",B:"redonda",C:"redonda",D:"redonda",E:"quadrada",F:"quadrada"};
+const semF=k=>k==="G"||k==="H";
+const rotuloLata=k=>k==="G"?"Granel":k==="H"?"0,9 L · 1/4":num(LATAS[k].cap)+" L "+FORMA[k];
 function porLitros(t){
   let k=chave(t).replace(/\b(lata|de|a|o)\b/g," ").replace(/\s+/g," ").trim();
   let forma="";
@@ -200,10 +201,13 @@ function porLitros(t){
   else if(/\b(quadrada|quadrado|que|ke|q|cu)\b/.test(k))forma="Q";
   if(item&&item.pend18&&forma&&!/\d|litro/.test(k)&&!/[a-z]{3,}/.test(k.replace(/redond[ao]|quadrad[ao]/,"").trim())){delete item.pend18;return forma==="R"?"C":"F"}
   if(/^(tres|3) (e |virgula |ponto )?(seis|6)$/.test(k.replace(/\b(redonda|redondo|erre|r|re|quadrada|quadrado|que|ke|q|cu|litros?)\b/g,"").replace(/\s+/g," ").trim()))return"B";
+  if(/^(1 4|um quarto|quarto|um quarto de galao|quarto de galao|(0|zero) (e |virgula |ponto )?(9|nove)( litros?)?|(900|novecentos)( ml| mililitros?)?)$/.test(k))return"H";
   k=k.replace(/\b(redonda|redondo|erre|r|re|quadrada|quadrado|que|ke|q|cu|litros?)\b/g,"").trim();
   if(!k)return"";
-  const n=medida(k);
+  const ml=/\b(ml|mililitros?)\b/.test(k);
+  const n=medida(ml?k.replace(/\b(ml|mililitros?)\b/g,""):k)/(ml?1000:1);
   if(!(n>0))return"";
+  if(n===0.9||n===900)return"H";
   if(n===3)return"A";
   if(n===3.6||n===3.5)return"B";
   if(n===5)return"E";
@@ -289,9 +293,10 @@ function buscarTinta(texto){
 
 let ditas=[],erros=0,buf="",espera=0;
 function eco(h){
+  return false;
   const k=chave(h);
   ditas=ditas.filter(d=>d.ate>Date.now());
-  if(/^(qual|centimetros?|medida|lata|tinta|local|litros|proximo)$/.test(k))return true;
+  if(/^(qual|centimetros?|medida|lata|tinta|local|material|litros|proximo)$/.test(k))return true;
   const w=k.split(" ");
   if(w.length>=3&&ditas.some(d=>{const f=d.t.split(" ");return w.filter(x=>f.includes(x)).length/w.length>=0.75}))return true;
   return ditas.some(d=>k.includes(d.perg)||(k.includes(" ")&&(" "+d.t+" ").includes(" "+k+" ")));
@@ -320,14 +325,14 @@ function ficha(){
   const par_=(a,b)=>d.append(el("dt",a),el("dd",b));
   d.append(el("strong",item.salvo?"Último salvo":"Item atual"));
   par_("Material",traco(item.tinta));
-  if(item.lata==="G"){par_("Tipo","G · Granel, sem conversão");d.lastChild.prepend(icone("G"));}
+  if(semF(item.lata)){par_("Tipo",item.lata==="G"?"G · Granel, sem conversão":"0,9 L · 1/4, sem conversão");d.lastChild.prepend(icone(item.lata));}
   if(c){par_("Lata",num(c.cap)+" L · "+c.n);d.lastChild.prepend(icone(item.lata));par_("Conversão",num3(c.f)+" L por cm")}
   if(item.cm){par_("Medida",num(item.cm)+" cm");par_("Conta",num(item.cm)+" × "+num3(c.f))}
   if(item.l){d.append(el("dt","Resultado"),el("dd",num(item.l)+" L","resultado"))}
 }
 let atual=null,trava=0;
 
-const PERG={local:"Qual é o local?",tinta:"Qual é a tinta?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
+const PERG={local:"Qual é o local?",tinta:"Qual é o material?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
 // no app instalado, o reconhecimento só espera as palavras da pergunta atual
 const UNID="zero um uma dois duas três quatro cinco seis meia sete oito nove";
 const DEZ="dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa";
@@ -351,16 +356,16 @@ function vocabulario(p){
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+UNID+" "+DEZ),...nomes()],
-    lata:()=>[...w("litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
-    medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos centímetros litros "+UNID+" "+DEZ)],
+    lata:()=>[...w("zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
+    medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos mililitros centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
   const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","repetir nomes","repetir opções","apagar último","finalizar","editar","editar local","apagar local"];
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
-const perg=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":PERG[p];
-const FALADA={local:"Local?",tinta:"Próximo!",lata:"Lata?",medida:"Medida?"};
-const falada=p=>p==="medida"&&item.lata==="G"?"Quantos litros?":FALADA[p]||PERG[p];
+const perg=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":PERG[p];
+const FALADA={lata:"Lata?",medida:"Medida?"};
+const falada=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":FALADA[p]||PERG[p];
 function ir(p,antes="",aviso=""){
   leitura++;passo=p;mudouEm=Date.now();parcial="";if(p==="lata"){delete item.forma;delete item.pend18}vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
   $("pergunta").textContent=perg(p);
@@ -383,7 +388,7 @@ function gravar(){
   if(velho)Object.assign(velho,dados);else S.regs.push({id:++S.seq,local:S.local,...dados});
   item.id=velho?velho.id:S.seq;delete item.corrige;
   salvar();item.salvo=true;
-  ir("tinta",(item.lata==="G"?"Granel, ":num(item.cm)+" centímetros, ")+num(item.l)+" litros. Salvo");
+  ir("tinta",(item.lata==="G"?"Granel, ":item.lata==="H"?"Um quarto, ":num(item.cm)+" centímetros, ")+num(item.l)+" litros. Salvo");
 }
 function responder(texto){
   const k=norm(texto);
@@ -471,17 +476,22 @@ function responder(texto){
       $("aviso").textContent=q+". Quantos litros?";
       falar(fm==="R"?"Redonda. Quantos litros? Três, três vírgula seis, dezoito ou vinte.":"Quadrada. Quantos litros? Cinco ou dezoito.");return}
     const l=lata(item.forma&&!/redond|quadrad|^r$|^q$/.test(chave(texto))?texto+(item.forma==="R"?" redonda":" quadrada"):texto);
-    if(item.forma&&l&&l!=="18?"&&l!=="G"&&FORMA[l]!==(item.forma==="R"?"redonda":"quadrada")){
+    if(item.forma&&l&&l!=="18?"&&!semF(l)&&FORMA[l]!==(item.forma==="R"?"redonda":"quadrada")){
       falhou("Não existe lata "+(item.forma==="R"?"redonda":"quadrada")+" assim. "+(item.forma==="R"?"Diga 3, 3,6, 18 ou 20":"Diga 5 ou 18"));return}
     if(l==="18?"){item.pend18=true;$("aviso").textContent="18 litros: redonda ou quadrada?";erros=0;falar("Dezoito litros. Redonda ou quadrada?");return}
-    if(!l){falhou("Não entendi a lata. Diga 3, 3,6, 5, 18 redonda, 18 quadrada, 20 litros ou granel");return}
+    if(!l){falhou("Não entendi a lata. Diga 3, 3,6, 0,9, 5, 18 redonda, 18 quadrada, 20 litros ou granel");return}
     delete item.pend18;delete item.forma;
-    item.lata=l;ir("medida",l==="G"?"Granel":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f));
+    item.lata=l;ir("medida",l==="G"?"Granel":l==="H"?"Um quarto, 0,9 litro":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f));
   }else if(passo==="medida"){
-    const granel=item.lata==="G";
+    const granel=semF(item.lata);
     if(!granel&&/\b(litros?|redonda|redondo|quadrada|quadrado)\b/.test(k))return;
-    const cm=medida(texto);
-    if(!(cm>0&&cm<=(granel?5000:200))){falhou("Não entendi o número. Diga só o número");return}
+    const ml=/\b(ml|mililitros?)\b/.test(k);
+    const kk=k.replace(/\b(ml|mililitros?|litros?)\b/g,"").trim();
+    let cm=item.lata==="H"&&/^(meio|meia)$/.test(kk)?0.5:item.lata==="H"&&ml&&kk in NUM?NUM[kk]:medida(ml?texto.replace(/\b(ml|mililitros?)\b/gi,""):texto);
+    if(ml&&!(kk in NUM))cm/=1000;else if(ml)cm/=1000;
+    if(item.lata==="H"&&cm>=100&&!ml)cm/=1000;
+    if(item.lata==="H"&&cm>0.95){falhou("A lata de 1/4 tem 0,9 litro. Diga até 0,9 litro");return}
+    if(!(cm>0&&cm<=(item.lata==="G"?5000:granel?0.95:200))){falhou("Não entendi o número. Diga só o número");return}
     if(granel){item.l=Math.round(cm*100)/100;gravar();return}
     const c=LATAS[item.lata];
     item.cm=cm;item.l=Math.round(cm*c.f*100)/100;
@@ -505,7 +515,7 @@ function totais(){
   return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
 }
 function linha(texto,valor){const li=el("li");li.append(el("span",texto),el("span",valor,"total"));return li}
-const detalhe=(r,sep)=>r.lata==="G"?"granel"+sep+num(r.l)+" L":rotuloLata(r.lata)+sep+num(r.cm)+" cm = "+num(r.l)+" L";
+const detalhe=(r,sep)=>semF(r.lata)?(r.lata==="G"?"granel":"1/4")+sep+num(r.l)+" L":rotuloLata(r.lata)+sep+num(r.cm)+" cm = "+num(r.l)+" L";
 function nomeLocal(t){
   const w=t.trim().replace(/[.!?,]+(\s|$)/g,"$1").replace(/([a-zà-ú])(\d)/gi,"$1 $2").split(/\s+/);
   const out=[];let n=null,e="";
@@ -532,7 +542,7 @@ function itemLista(r){
     if(Date.now()-armado<400)return;
     S.regs=S.regs.filter(x=>x.id!==r.id);salvar();desenhar();
   };
-  linha_.append(el("span",r.lata==="G"?"Granel":rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
+  linha_.append(el("span",semF(r.lata)?rotuloLata(r.lata):rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
   li.append(el("div",traco(r.tinta)),linha_);return li;
 }
 function desenhar(){
@@ -561,6 +571,7 @@ function desenhar(){
 for(const [k,c] of Object.entries(LATAS)){
   const b=el("button",num(c.cap)+" L");b.prepend(icone(k));b.append(el("small",FORMA[k]));b.title=c.n;b.onclick=()=>responder(k);$("latas").append(b);
 }
+{const b=el("button","0,9 L");b.prepend(icone("H"));b.append(el("small","1/4 · em litros"));b.onclick=()=>responder("H");$("latas").append(b)}
 {const b=el("button","Granel");b.prepend(icone("G"));b.append(el("small","em litros"));b.onclick=()=>responder("G");$("latas").append(b)}
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
   const c=b.dataset.cmd;
@@ -694,7 +705,7 @@ let lida=null;
 function lerCopia(t){
   const c=JSON.parse(t);
   const ok=c&&c.app==="inventario-tintas"&&Array.isArray(c.regs)&&Array.isArray(c.mats)
-    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&/^[A-FG]$/.test(r.lata)&&Number.isFinite(r.id))
+    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&/^[A-FGH]$/.test(r.lata)&&Number.isFinite(r.id))
     &&c.mats.every(m=>m&&typeof m.cod==="string"&&typeof m.nome==="string"&&Number.isFinite(m.id));
   if(!ok)throw new Error("formato");
   return c;
