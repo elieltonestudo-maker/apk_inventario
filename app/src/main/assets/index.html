@@ -46,6 +46,9 @@ form{display:flex;gap:8px}input{flex:1;min-width:0}
 .grid button{font:700 16px/1.1 var(--disp);padding:4px 2px;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--fg)}
 .ic{display:inline-flex;vertical-align:middle;color:var(--accent);flex:none}.ic svg{width:30px;height:30px}.ic-g{color:var(--verde)}
 .grid .ic svg{width:38px;height:38px}#ficha dd .ic{margin-right:6px}li.reg .linha .ic svg{width:26px;height:26px}
+.cel{display:flex;flex-direction:column;gap:3px;min-width:0}.cel>button{flex:1}
+.cont{display:flex;align-items:center;justify-content:center;gap:2px;min-height:26px;font:700 14px var(--body);color:var(--muted)}.cont button{flex-direction:row;padding:0 9px;min-height:26px;font:700 16px var(--body);color:var(--muted);border-color:var(--line)}
+.modo{grid-column:1/-1;display:flex;gap:6px}.modo button{flex:1;flex-direction:row;padding:6px;font:700 15px var(--body)}.modo button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
 .grid small{display:block;font:12px var(--body);color:var(--muted)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 ul{list-style:none;margin:0;padding:0}
@@ -134,6 +137,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
     <div id="opcoes" class="lista" hidden></div>
     <button id="cadastrar" hidden>Cadastrar este material</button>
     <div id="latas" class="grid" hidden></div>
+    <button id="salvarcheias" class="main" hidden>Salvar cheias</button>
     <button id="blocal" data-cmd="apagar local" hidden>Apagar este local</button>
     <div id="simnao" class="row" hidden><button class="main" data-cmd="sim">Sim, salvar</button><button data-cmd="não">Não, medir de novo</button></div>
     <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir tinta">Repetir tinta</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
@@ -160,7 +164,7 @@ if(!Array.isArray(S.mats)){
   for(const m of (S.cores||"").split("\n").filter(l=>l.includes(";")).map(par))if(!S.mats.some(x=>x.cod===m.cod))S.mats.push(m);
   S.mats.forEach((m,i)=>m.id=i+1);delete S.cores;
 }
-let alvoLocal="",alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,mudouEm=0,iniFala=0,downloads=null;
+let alvoLocal="",alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,mudouEm=0,iniFala=0,modoCheia=false,downloads=null;
 
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("status").textContent="Este navegador não está guardando os dados. Salve o PDF antes de fechar."}};
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[.!?;:]+$/g,"").replace(/[.!?]+(\s|$)/g,"$1").trim();
@@ -263,7 +267,7 @@ function procurar(t){
   const p=k.split(" ");
   return S.mats.filter(m=>{const w=palavrasDe(m);return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
 }
-function escolher(m){item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
+function escolher(m){modoCheia=false;item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
 // lê uma opção por vez e escuta no intervalo: "esse" ou o número escolhe, sem esperar a lista toda
 let leitura=0,lidaOp=0;
 function lerOpcoes(){
@@ -327,12 +331,13 @@ function ficha(){
   par_("Material",traco(item.tinta));
   if(semF(item.lata)){par_("Tipo",item.lata==="G"?"G · Granel, sem conversão":"0,9 L · 1/4, sem conversão");d.lastChild.prepend(icone(item.lata));}
   if(c){par_("Lata",num(c.cap)+" L · "+c.n);d.lastChild.prepend(icone(item.lata));par_("Conversão",num3(c.f)+" L por cm")}
+  if(item.qtd){par_("Latas cheias",item.qtd+" × "+num(item.lata==="H"?0.9:LATAS[item.lata].cap)+" L")}
   if(item.cm){par_("Medida",num(item.cm)+" cm");par_("Conta",num(item.cm)+" × "+num3(c.f))}
   if(item.l){d.append(el("dt","Resultado"),el("dd",num(item.l)+" L","resultado"))}
 }
 let atual=null,trava=0;
 
-const PERG={local:"Qual é o local?",tinta:"Qual é o material?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
+const PERG={local:"Qual é o local?",tinta:"Qual é o material?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",qtd:"Quantas latas?",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
 // no app instalado, o reconhecimento só espera as palavras da pergunta atual
 const UNID="zero um uma dois duas três quatro cinco seis meia sete oito nove";
 const DEZ="dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa";
@@ -356,7 +361,8 @@ function vocabulario(p){
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+UNID+" "+DEZ),...nomes()],
-    lata:()=>[...w("zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
+    qtd:()=>w(UNID+" "+DEZ+" e cem cento latas lata"),
+    lata:()=>[...w("cheia cheias fechada fechadas lacrada pronto salvar zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos mililitros centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
@@ -367,10 +373,11 @@ const perg=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":PERG[p];
 const FALADA={lata:"Lata?",medida:"Medida?"};
 const falada=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":FALADA[p]||PERG[p];
 function ir(p,antes="",aviso=""){
-  leitura++;passo=p;mudouEm=Date.now();parcial="";if(p==="lata"){delete item.forma;delete item.pend18}vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
+  leitura++;passo=p;mudouEm=Date.now();parcial="";if(p==="lata"){delete item.forma;delete item.pend18;delete item.cheia}vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
   $("pergunta").textContent=perg(p);
   $("aviso").textContent=aviso;
   $("latas").hidden=p!=="lata";
+  if(p==="lata")desenharLatas();else $("salvarcheias").hidden=true;
   $("opcoes").hidden=p!=="escolha";
   $("blocal").hidden=p!=="renomear";
   $("cadastrar").hidden=true;
@@ -383,12 +390,26 @@ function ir(p,antes="",aviso=""){
   if(p!=="escolha")falar([antes,aviso,falada(p)].filter(Boolean).join(". "));
 }
 function gravar(){
-  const dados={quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:item.lata,cm:item.cm,l:item.l};
+  const dados={quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:item.lata,cm:item.qtd?undefined:item.cm,qtd:item.qtd,l:item.l};
   const velho=S.regs.find(r=>r.id===item.corrige);
   if(velho)Object.assign(velho,dados);else S.regs.push({id:++S.seq,local:S.local,...dados});
   item.id=velho?velho.id:S.seq;delete item.corrige;
   salvar();item.salvo=true;
-  ir("tinta",(item.lata==="G"?"Granel, ":item.lata==="H"?"Um quarto, ":num(item.cm)+" centímetros, ")+num(item.l)+" litros. Salvo");
+  const antes=item.qtd?S.regs.filter(r=>r.id!==item.id&&r.local===S.local&&r.mid===item.mid&&r.lata===item.lata&&r.qtd).reduce((a,r)=>a+r.qtd,0):0;
+  const quem=item.qtd?item.qtd+(item.qtd>1?" cheias":" cheia")+" de "+num(item.lata==="H"?0.9:LATAS[item.lata].cap)+", ":item.lata==="G"?"Granel, ":item.lata==="H"?"Um quarto, ":num(item.cm)+" centímetros, ";
+  ir("tinta",quem+num(item.l)+" litros. Salvo");
+  if(antes)$("aviso").textContent="Já havia "+antes+" cheias deste material aqui (total "+(antes+item.qtd)+")";
+}
+function salvarCheias(){
+  const ent=Object.entries(item.cont||{}).filter(([,n])=>n>0);if(!ent.length)return;
+  let tot=0;const txt=[];
+  for(const [k,n] of ent){
+    const cap=k==="H"?0.9:LATAS[k].cap,l=Math.round(n*cap*100)/100;tot+=l;txt.push(n+" de "+num(cap));
+    S.regs.push({id:++S.seq,local:S.local,quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:k,qtd:n,l});
+  }
+  tot=Math.round(tot*100)/100;salvar();
+  item={mid:item.mid,tinta:item.tinta,salvo:true,l:tot};
+  ir("tinta",txt.join(", ")+" cheias, "+num(tot)+" litros. Salvo");
 }
 function responder(texto){
   const k=norm(texto);
@@ -404,8 +425,9 @@ function responder(texto){
     if(passo==="parado"||passo==="local")return;
     if(rep[3]==="tinta"){item={};ir("tinta");return}
     if(!item.lata){falhou("Ainda não há "+rep[3]+" para repetir");return}
-    item={mid:item.mid,tinta:item.tinta,lata:item.lata,corrige:item.salvo?item.id:item.corrige};
-    if(rep[3]==="lata"){delete item.lata;ir("lata")}else ir("medida");
+    const ch=!!item.qtd||item.cheia;
+    item={mid:item.mid,tinta:item.tinta,lata:item.lata,cheia:ch||undefined,corrige:item.salvo?item.id:item.corrige};
+    if(rep[3]==="lata"){delete item.lata;ir("lata")}else ir(ch?"qtd":"medida");
     return;
   }
   if(/^(ler|repetir|repete|repita)( as| os)? (opcoes|nomes|nome|opcao)$/.test(k)&&passo==="escolha"){lerOpcoes();return}
@@ -468,6 +490,11 @@ function responder(texto){
     const n=opcoes.length===1&&/^(sim|ok)$/.test(k)?1:inteiro(k.replace(/^(o )?(numero |opcao |item )?/,""));
     if(opcoes[n-1])escolher(opcoes[n-1]);else buscarTinta(texto);
   }else if(passo==="lata"){
+    if(/^(pronto|salvar|salvar cheias|fechar)$/.test(k)&&Object.keys(item.cont||{}).length){salvarCheias();return}
+    if(/\b(cheias?|fechadas?|lacradas?)\b/.test(k)){
+      item.cheia=true;texto=texto.replace(/\b(cheias?|fechadas?|lacradas?)\b/gi," ").replace(/\s+/g," ").trim();
+      if(!chave(texto)){$("aviso").textContent="Lata cheia: qual lata?";erros=0;falar("Qual lata?");return}
+    }
     const kf=chave(texto).replace(/\b(lata|de|a|o)\b/g," ").replace(/\s+/g," ").trim();
     const fm=/^(redonda|redondo|erre|r|re)$/.test(kf)?"R":/^(quadrada|quadrado|que|ke|q|cu)$/.test(kf)?"Q":"";
     if(fm&&!item.pend18){
@@ -480,8 +507,15 @@ function responder(texto){
       falhou("Não existe lata "+(item.forma==="R"?"redonda":"quadrada")+" assim. "+(item.forma==="R"?"Diga 3, 3,6, 18 ou 20":"Diga 5 ou 18"));return}
     if(l==="18?"){item.pend18=true;$("aviso").textContent="18 litros: redonda ou quadrada?";erros=0;falar("Dezoito litros. Redonda ou quadrada?");return}
     if(!l){falhou("Não entendi a lata. Diga 3, 3,6, 0,9, 5, 18 redonda, 18 quadrada, 20 litros ou granel");return}
+    if(item.cheia&&l==="G"){delete item.cheia;falhou("Granel não tem lata cheia. Diga outra lata");return}
     delete item.pend18;delete item.forma;
-    item.lata=l;ir("medida",l==="G"?"Granel":l==="H"?"Um quarto, 0,9 litro":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f));
+    item.lata=l;
+    if(item.cheia){ir("qtd","Cheia, "+(l==="H"?"um quarto":num(LATAS[l].cap)+" litros "+FORMA[l]));return}
+    ir("medida",l==="G"?"Granel":l==="H"?"Um quarto, 0,9 litro":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f));
+  }else if(passo==="qtd"){
+    const v=medida(texto.replace(/\b(latas?|cheias?|fechadas?)\b/gi," ").trim());
+    if(!(Number.isInteger(v)&&v>=1&&v<=500)){falhou("Não entendi. Diga quantas latas, só o número");return}
+    item.qtd=v;item.l=Math.round(v*(item.lata==="H"?0.9:LATAS[item.lata].cap)*100)/100;gravar();
   }else if(passo==="medida"){
     const granel=semF(item.lata);
     if(!granel&&/\b(litros?|redonda|redondo|quadrada|quadrado)\b/.test(k))return;
@@ -515,7 +549,7 @@ function totais(){
   return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
 }
 function linha(texto,valor){const li=el("li");li.append(el("span",texto),el("span",valor,"total"));return li}
-const detalhe=(r,sep)=>semF(r.lata)?(r.lata==="G"?"granel":"1/4")+sep+num(r.l)+" L":rotuloLata(r.lata)+sep+num(r.cm)+" cm = "+num(r.l)+" L";
+const detalhe=(r,sep)=>r.qtd?r.qtd+" × "+rotuloLata(r.lata)+" cheia"+(r.qtd>1?"s":"")+sep+num(r.l)+" L":semF(r.lata)?(r.lata==="G"?"granel":"1/4")+sep+num(r.l)+" L":rotuloLata(r.lata)+sep+num(r.cm)+" cm = "+num(r.l)+" L";
 function nomeLocal(t){
   const w=t.trim().replace(/[.!?,]+(\s|$)/g,"$1").replace(/([a-zà-ú])(\d)/gi,"$1 $2").split(/\s+/);
   const out=[];let n=null,e="";
@@ -542,7 +576,7 @@ function itemLista(r){
     if(Date.now()-armado<400)return;
     S.regs=S.regs.filter(x=>x.id!==r.id);salvar();desenhar();
   };
-  linha_.append(el("span",semF(r.lata)?rotuloLata(r.lata):rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
+  linha_.append(el("span",r.qtd?r.qtd+" × "+rotuloLata(r.lata)+" cheia"+(r.qtd>1?"s":""):semF(r.lata)?rotuloLata(r.lata):rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
   li.append(el("div",traco(r.tinta)),linha_);return li;
 }
 function desenhar(){
@@ -568,11 +602,39 @@ function desenhar(){
   if(!S.regs.length)box.append(el("div","Nenhum registro ainda.","muted"));
 }
 
-for(const [k,c] of Object.entries(LATAS)){
-  const b=el("button",num(c.cap)+" L");b.prepend(icone(k));b.append(el("small",FORMA[k]));b.title=c.n;b.onclick=()=>responder(k);$("latas").append(b);
+function somar(k,d){
+  item.cont=item.cont||{};
+  const n=Math.max(0,(item.cont[k]||0)+d);
+  if(n)item.cont[k]=n;else delete item.cont[k];
+  desenharLatas();
 }
-{const b=el("button","0,9 L");b.prepend(icone("H"));b.append(el("small","1/4 · em litros"));b.onclick=()=>responder("H");$("latas").append(b)}
-{const b=el("button","Granel");b.prepend(icone("G"));b.append(el("small","em litros"));b.onclick=()=>responder("G");$("latas").append(b)}
+function desenharLatas(){
+  const box=$("latas");box.replaceChildren();
+  const m=el("div","","modo");
+  for(const [t,v] of [["Aberta",false],["Cheia",true]]){
+    const b=el("button",t);b.setAttribute("aria-pressed",String(modoCheia===v));
+    b.onclick=()=>{modoCheia=v;desenharLatas()};m.append(b);
+  }
+  box.append(m);
+  const todas=[...Object.entries(LATAS).map(([k,c])=>[k,c.cap,FORMA[k],c.n]),["H",0.9,"1/4 · em litros","Quarto"],["G",0,"em litros","Granel"]];
+  for(const [k,cap,sub_,nome] of todas){
+    const cel=el("div","","cel");
+    const b=el("button",k==="G"?"Granel":num(cap)+" L");b.prepend(icone(k));b.append(el("small",sub_));b.title=nome;
+    if(modoCheia&&k==="G")b.disabled=true;
+    b.onclick=()=>modoCheia?somar(k,1):responder(k);
+    cel.append(b);
+    const n=modoCheia&&item.cont&&item.cont[k];
+    if(n){
+      const c=el("div","","cont"),menos=el("button","−"),mais=el("button","+");
+      menos.setAttribute("aria-label","menos uma lata");mais.setAttribute("aria-label","mais uma lata");
+      menos.onclick=()=>somar(k,-1);mais.onclick=()=>somar(k,1);
+      c.append(menos,el("span",String(n)),mais);cel.append(c);
+    }
+    box.append(cel);
+  }
+  $("salvarcheias").hidden=!(passo==="lata"&&Object.keys(item.cont||{}).length);
+}
+$("salvarcheias").onclick=salvarCheias;
 document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>{
   const c=b.dataset.cmd;
   if(c==="trocar local")aba("contagem");
@@ -687,11 +749,11 @@ async function baixar(nome,dados,ok){
 const hoje=()=>new Date().toLocaleDateString("sv-SE");
 function textoCSV(){
   const campo=v=>{let t=String(v??"");if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
-  const linhas=[["Local","Código","Material","Lata","Medida (cm)","Litros","Data e hora"].map(campo).join(";")];
+  const linhas=[["Local","Código","Material","Lata","Estado","Qtd latas","Medida (cm)","Litros","Data e hora"].map(campo).join(";")];
   for(const r of S.regs){
     const m=r.tinta.match(/^(\d{4,}) (.*)$/),cod=m?m[1]:"",nome=m?m[2]:r.tinta;
     const c=cod.startsWith("0")?'="'+cod+'"':campo(cod);
-    linhas.push([campo(r.local),c,campo(nome),campo(r.lata==="G"?"Granel":r.lata+" - "+rotuloLata(r.lata)),campo(r.cm?num(r.cm):""),campo(num(r.l).replace(/\./g,"")),campo(r.quando?new Date(r.quando).toLocaleString("pt-BR"):"")].join(";"));
+    linhas.push([campo(r.local),c,campo(nome),campo(r.lata==="G"?"Granel":r.lata+" - "+rotuloLata(r.lata)),campo(r.qtd?"Cheia":r.lata==="G"?"":"Aberta"),campo(r.qtd||""),campo(r.cm?num(r.cm):""),campo(num(r.l).replace(/\./g,"")),campo(r.quando?new Date(r.quando).toLocaleString("pt-BR"):"")].join(";"));
   }
   return "\ufeff"+linhas.join("\r\n");
 }
@@ -705,7 +767,7 @@ let lida=null;
 function lerCopia(t){
   const c=JSON.parse(t);
   const ok=c&&c.app==="inventario-tintas"&&Array.isArray(c.regs)&&Array.isArray(c.mats)
-    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&/^[A-FGH]$/.test(r.lata)&&Number.isFinite(r.id))
+    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&(r.qtd===undefined||Number.isInteger(r.qtd))&&/^[A-FGH]$/.test(r.lata)&&Number.isFinite(r.id))
     &&c.mats.every(m=>m&&typeof m.cod==="string"&&typeof m.nome==="string"&&Number.isFinite(m.id));
   if(!ok)throw new Error("formato");
   return c;

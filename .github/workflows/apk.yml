@@ -29,7 +29,7 @@ jobs:
           python3 - <<'EOF' > palavras.txt
           import pathlib, struct
           dados = b"".join(p.read_bytes() for p in pathlib.Path("app/src/main/assets/model-pt").rglob("*") if p.is_file())
-          lista = "vírgula virgula ponto meio ave barco casa dente eva granel bê cê dê gê primer prime praime praimer primeira primeiro primeiros prima primo plimer premier red vermelho dark darque dárquer gray grei cinza escuro efe fada diluente catalisador verniz editar quarto mililitros novecentos nove galão material".split()
+          lista = "vírgula virgula ponto meio ave barco casa dente eva granel bê cê dê gê primer prime praime praimer primeira primeiro primeiros prima primo plimer premier red vermelho dark darque dárquer gray grei cinza escuro efe fada diluente catalisador verniz editar quarto mililitros novecentos nove galão material cheia cheias fechada lacrada pronto".split()
           tem = [w for w in lista if struct.pack("<i", len(w.encode())) + w.encode() in dados]
           print("Conhece:", " ".join(tem))
           print("Não conhece:", " ".join(w for w in lista if w not in tem))
