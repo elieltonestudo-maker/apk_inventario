@@ -136,11 +136,12 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
   <div id="resposta">
     <div id="opcoes" class="lista" hidden></div>
     <button id="cadastrar" hidden>Cadastrar este material</button>
+    <div id="editar" class="row" hidden><button data-cmd="material">Material</button><button data-cmd="lata">Lata</button><button data-cmd="medida" id="bqtd">Medida</button><button data-cmd="cancelar">Cancelar</button></div>
     <div id="latas" class="grid" hidden></div>
     <button id="salvarcheias" class="main" hidden>Salvar cheias</button>
     <button id="blocal" data-cmd="apagar local" hidden>Apagar este local</button>
     <div id="simnao" class="row" hidden><button class="main" data-cmd="sim">Sim, salvar</button><button data-cmd="não">Não, medir de novo</button></div>
-    <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir tinta">Repetir tinta</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
+    <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir tinta">Repetir tinta</button><button id="bedt" data-cmd="editar último">Editar último</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
     <button id="mic" class="main">Começar</button>
     <form id="form"><input id="texto" autocomplete="off" aria-label="Resposta digitada" placeholder="ou digite a resposta"><button class="main" id="enviar">Enviar</button></form>
   </div>
@@ -164,7 +165,7 @@ if(!Array.isArray(S.mats)){
   for(const m of (S.cores||"").split("\n").filter(l=>l.includes(";")).map(par))if(!S.mats.some(x=>x.cod===m.cod))S.mats.push(m);
   S.mats.forEach((m,i)=>m.id=i+1);delete S.cores;
 }
-let alvoLocal="",alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,mudouEm=0,iniFala=0,modoCheia=false,downloads=null;
+let alvoLocal="",alvo=null,voltar="parado",parcial="",opcoes=[],pendente="",editando=null,passo="parado",item={},voz=null,falando=false,liberaEm=0,mudouEm=0,iniFala=0,modoCheia=false,edUlt=null,downloads=null;
 
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$("status").textContent="Este navegador não está guardando os dados. Salve o PDF antes de fechar."}};
 const norm=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[.!?;:]+$/g,"").replace(/[.!?]+(\s|$)/g,"$1").trim();
@@ -267,7 +268,12 @@ function procurar(t){
   const p=k.split(" ");
   return S.mats.filter(m=>{const w=palavrasDe(m);return p.every(x=>w.some(y=>/^\d+$/.test(x)?y===x:y.startsWith(x)))});
 }
-function escolher(m){modoCheia=false;item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
+function escolher(m){
+  if(edUlt){
+    const r=S.regs.find(x=>x.id===edUlt);edUlt=null;
+    if(r){r.mid=m.id;r.tinta=rotulo(m);salvar();item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,l:r.l,id:r.id,salvo:true};ir("tinta","Material trocado para "+m.nome);return}
+  }
+  modoCheia=false;item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
 // lê uma opção por vez e escuta no intervalo: "esse" ou o número escolhe, sem esperar a lista toda
 let leitura=0,lidaOp=0;
 function lerOpcoes(){
@@ -337,7 +343,7 @@ function ficha(){
 }
 let atual=null,trava=0;
 
-const PERG={local:"Qual é o local?",tinta:"Qual é o material?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",qtd:"Quantas latas?",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
+const PERG={local:"Qual é o local?",tinta:"Qual é o material?",escolha:"Qual destes? Diga o número",lata:"Qual é a lata?",medida:"Qual a medida em centímetros?",qtd:"Quantas latas?",editar:"Corrigir o quê? Material, lata ou medida",confirma:"Está certo?",renomear:"Qual o nome certo do local?",apagar:"Confirma apagar?",parado:"Toque em Começar"};
 // no app instalado, o reconhecimento só espera as palavras da pergunta atual
 const UNID="zero um uma dois duas três quatro cinco seis meia sete oito nove";
 const DEZ="dez onze doze treze catorze quatorze quinze dezesseis dezessete dezoito dezenove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa";
@@ -361,12 +367,13 @@ function vocabulario(p){
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+UNID+" "+DEZ),...nomes()],
+    editar:()=>w("material tinta lata medida quantidade cancelar voltar"),
     qtd:()=>w(UNID+" "+DEZ+" e cem cento latas lata"),
     lata:()=>[...w("cheia cheias fechada fechadas lacrada pronto salvar zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos mililitros centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
-  const comandos=["trocar local","repetir medida","repetir tinta","repetir lata","repetir nomes","repetir opções","apagar último","finalizar","editar","editar local","apagar local"];
+  const comandos=["editar último","trocar local","repetir medida","repetir tinta","repetir lata","repetir nomes","repetir opções","apagar último","finalizar","editar","editar local","apagar local"];
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
 const perg=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":PERG[p];
@@ -382,6 +389,8 @@ function ir(p,antes="",aviso=""){
   $("blocal").hidden=p!=="renomear";
   $("cadastrar").hidden=true;
   $("simnao").hidden=p!=="confirma"&&p!=="apagar";
+  $("editar").hidden=p!=="editar";if(p==="editar")$("bqtd").textContent=item.qtdAnt?"Quantidade":"Medida";
+  if(!["tinta","escolha","editar"].includes(p))edUlt=null;
   const [bs,bn]=$("simnao").children;
   bs.textContent=p==="apagar"?"Sim, apagar":"Sim, salvar";
   bs.classList.toggle("apaga",p==="apagar");
@@ -390,6 +399,7 @@ function ir(p,antes="",aviso=""){
   if(p!=="escolha")falar([antes,aviso,falada(p)].filter(Boolean).join(". "));
 }
 function gravar(){
+  delete item.edita;delete item.cmAnt;delete item.qtdAnt;
   const dados={quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:item.lata,cm:item.qtd?undefined:item.cm,qtd:item.qtd,l:item.l};
   const velho=S.regs.find(r=>r.id===item.corrige);
   if(velho)Object.assign(velho,dados);else S.regs.push({id:++S.seq,local:S.local,...dados});
@@ -431,6 +441,13 @@ function responder(texto){
     return;
   }
   if(/^(ler|repetir|repete|repita)( as| os)? (opcoes|nomes|nome|opcao)$/.test(k)&&passo==="escolha"){lerOpcoes();return}
+  if(edUlt&&/^(cancelar|voltar)$/.test(k)){edUlt=null;ir("tinta","Edição cancelada");return}
+  if(/^(editar|corrigir)( o)? ultimo( item| registro)?$/.test(k)){
+    const r=S.regs.filter(x=>x.local===S.local).pop();
+    if(!r){$("aviso").textContent="Não há registro neste local para editar";falar("Não há registro para editar");return}
+    item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,qtdAnt:r.qtd,cmAnt:r.cm,l:r.l,id:r.id,salvo:true,corrige:r.id};
+    ir("editar","Editando o último");$("aviso").textContent=traco(r.tinta)+" · "+detalhe(r," · ");return;
+  }
   if(/^(editar|corrigir)( o)?( local)?$/.test(k)){
     if(!S.local){ir("local");return}
     item={};ir("renomear","Local atual "+S.local);return;
@@ -510,8 +527,20 @@ function responder(texto){
     if(item.cheia&&l==="G"){delete item.cheia;falhou("Granel não tem lata cheia. Diga outra lata");return}
     delete item.pend18;delete item.forma;
     item.lata=l;
+    if(item.edita&&!item.cheia){
+      const cap=l==="H"?0.9:LATAS[l].cap;
+      if(item.qtdAnt){item.qtd=item.qtdAnt;item.l=Math.round(item.qtd*cap*100)/100;gravar();return}
+      if(item.cmAnt&&!semF(l)){item.cm=item.cmAnt;item.l=Math.round(item.cm*LATAS[l].f*100)/100;gravar();return}
+    }
     if(item.cheia){ir("qtd","Cheia, "+(l==="H"?"um quarto":num(LATAS[l].cap)+" litros "+FORMA[l]));return}
     ir("medida",l==="G"?"Granel":l==="H"?"Um quarto, 0,9 litro":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f));
+  }else if(passo==="editar"){
+    const ch=!!item.qtdAnt;
+    if(/^(cancelar|voltar)$/.test(k)){ir("tinta","Edição cancelada");return}
+    if(/^(material|tinta)$/.test(k)){edUlt=item.id;ir("tinta","Qual o material certo");return}
+    if(/^(lata)$/.test(k)){item.edita=true;delete item.lata;delete item.cm;delete item.qtd;ir("lata");return}
+    if(/^(medida|quantidade|litros)$/.test(k)){item={mid:item.mid,tinta:item.tinta,lata:item.lata,cheia:ch||undefined,corrige:item.id};ir(ch?"qtd":"medida");return}
+    falhou("Diga material, lata ou medida");
   }else if(passo==="qtd"){
     const v=medida(texto.replace(/\b(latas?|cheias?|fechadas?)\b/gi," ").trim());
     if(!(Number.isInteger(v)&&v>=1&&v<=500)){falhou("Não entendi. Diga quantas latas, só o número");return}
@@ -683,7 +712,9 @@ function abrir(v){
 }
 function botoes(){
   $("bmed").hidden=!item.lata||passo==="parado"||passo==="local"||passo==="apagar";
-  $("btin").hidden=!["escolha","lata","medida","confirma"].includes(passo);
+  const meio=["escolha","lata","medida","qtd","confirma"].includes(passo);
+  $("btin").hidden=!meio;
+  $("bedt").hidden=meio||passo==="editar"||passo==="apagar"||!S.regs.some(r=>r.local===S.local);
   $("bapg").hidden=passo==="apagar"||!S.regs.some(r=>r.local===S.local);
   const ouvindo=voz&&voz.active();
   const desligado=!!voz&&!ouvindo&&passo!=="parado";
