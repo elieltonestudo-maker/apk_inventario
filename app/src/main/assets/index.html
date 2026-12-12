@@ -411,7 +411,7 @@ function vocabulario(p){
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
 const perg=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":PERG[p];
-const FALADA={lata:"Lata?",medida:"Medida?"};
+const FALADA={lata:"Lata?",medida:"Qual é a medida?"};
 const falada=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":FALADA[p]||PERG[p];
 function ir(p,antes="",aviso=""){
   leitura++;passo=p;mudouEm=Date.now();parcial="";if(p==="lata"){delete item.forma;delete item.pend18;delete item.cheia}vocabulario(p);$("meio").scrollTop=0;erros=0;buf="";clearTimeout(espera);
@@ -461,6 +461,7 @@ function ouvi(tipo,txt){const o=$("ouvido");o.dataset.t=tipo;o.textContent=txt.r
 function responder(texto){
   const k=norm(texto);
   if(!k)return;
+  if(abaAtual!=="contagem"&&!/^(finalizar|finaliza|encerrar|(editar|corrigir)( o)? ultimo( item| registro)?)$/.test(k))return;   // fora da Contagem a voz não cadastra nada
   ouvi("entendi",texto.trim());
   if(/^(finalizar|finaliza|encerrar)$/.test(k)){
     passo="parado";ir("parado");$("pergunta").textContent="Inventário finalizado";
@@ -644,8 +645,13 @@ function btnIcone(tipo,rotulo,cls){const b=el("button","",cls+" bi");b.innerHTML
 let edParado=false;
 let retorno=null;
 function aposEdicao(msg){
-  if(edParado){edParado=false;ir("parado");$("aviso").textContent=msg}else ir("tinta",msg);
-  if(retorno){const r=retorno;retorno=null;aba(r.aba);requestAnimationFrame(()=>{$("meio").scrollTop=r.y})}
+  const r=retorno;retorno=null;
+  // editou a partir de Totais/Arquivos: volta para lá, para de ouvir e não pergunta o próximo material
+  if(edParado||(r&&r.aba!=="contagem")){
+    edParado=false;ir("parado");$("aviso").textContent=msg;falar(msg);
+    if(voz)voz.stop().catch(()=>{});
+  }else ir("tinta",msg);
+  if(r){aba(r.aba);requestAnimationFrame(()=>{$("meio").scrollTop=r.y})}
 }
 function editarRegistro(r){
   const ret={aba:abaAtual,y:$("meio").scrollTop};
