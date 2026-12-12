@@ -394,9 +394,11 @@ function vocabulario(p){
     const base=[[1,"um uma"],[2,"dois duas"],[3,"três"],[4,"quatro"],[5,"cinco"],[6,"seis"],[7,"sete"],[8,"oito"],[9,"nove"],[10,"dez"]];
     return base.filter(([v])=>v<=n).map(x=>x[1]).join(" ");
   };
+  const LOCAIS="sala cozinha laboratório almoxarifado escritório oficina galpão armazém pátio garagem banheiro corredor prateleira setor área linha produção mistura manutenção recepção portaria refeitório vestiário copa externo interno térreo andar bloco box cabine estoque depósito";
+  const locais=()=>[...w("local número e cem trocar "+UNID+" "+DEZ+" "+LOCAIS),...new Set(S.regs.flatMap(r=>r.local.toLowerCase().replace(/[^a-zà-ú ]+/g," ").split(" ").filter(x=>x.length>2)))];
   const lista={
-    renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
-    local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
+    renomear:()=>locais(),
+    local:()=>locais(),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e mil cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+numerosOpcao()),...nomes()],
     editar:()=>w("material tinta lata medida quantidade cancelar voltar"),
