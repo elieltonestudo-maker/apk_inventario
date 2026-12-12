@@ -59,6 +59,8 @@ form{display:flex;gap:8px}input{flex:1;min-width:0}
 .cont{display:flex;align-items:center;justify-content:center;gap:2px;min-height:26px;font:700 14px var(--body);color:var(--muted)}.cont button{flex-direction:row;padding:0 9px;min-height:26px;font:700 16px var(--body);color:var(--muted);border-color:var(--line)}
 .modo{grid-column:1/-1;display:flex;gap:6px}.modo button{flex:1;flex-direction:row;padding:6px;font:700 15px var(--body)}.modo button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}.modo button.m-cheia[aria-pressed=true]{background:var(--verde);border-color:var(--verde)}
 .grid small{display:block;font:12px var(--body);color:var(--muted)}
+#pdfopc small{display:block;font-weight:400;margin-top:2px}
+.seg{display:flex;gap:6px;margin:4px 0 10px}.seg button{flex:1;padding:8px 4px}.seg button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .tema{display:flex;gap:6px;align-items:center;padding:4px 0}.tema span{font-weight:600;margin-right:4px}.tema button{flex:1;padding:8px}.tema button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 ul{list-style:none;margin:0;padding:0}
@@ -134,7 +136,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
   <div id="v-arquivos" class="vista" hidden>
     <h2>Salvar no aparelho</h2>
     <button id="pdf">Salvar PDF<small>para ler e enviar</small></button>
-    <div id="pdfopc" class="box" hidden><p><strong>Como organizar o PDF?</strong></p><div class="row"><button class="main" id="pdftotal">Tudo somado<small>um total por material</small></button><button class="main" id="pdflocal">Separado por local<small>uma tabela em cada local</small></button></div><button id="pdfnao">Cancelar</button></div>
+    <div id="pdfopc" class="box" hidden><p><strong>Ordenar por</strong></p><div class="seg" id="pdfcampo"><button data-c="codigo">Código</button><button data-c="descricao">Descrição</button><button data-c="quantidade">Quantidade</button></div><div class="seg" id="pdfdir"><button data-d="1">↑ Crescente</button><button data-d="-1">↓ Decrescente</button></div><p><strong>Como organizar o PDF?</strong></p><div class="row"><button class="main" id="pdftotal">Tudo somado<small>um total por material</small></button><button class="main" id="pdflocal">Separado por local<small>uma tabela em cada local</small></button></div><button id="pdfnao">Cancelar</button></div>
     <button id="csv">Salvar planilha CSV<small>para abrir no Excel e conferir</small></button>
     <button id="copia">Salvar cópia do inventário<small>para reabrir neste app</small></button>
     <h2>Reabrir</h2>
@@ -377,11 +379,16 @@ function vocabulario(p){
     const pares=m.cod.match(/../g).map(x=>x[0]==="0"?"zero "+nome(+x[1]):nome(+x)).join(" ");
     return[um,um.replace(/seis/g,"meia"),pares];
   });
+  const numerosOpcao=()=>{
+    const n=opcoes.length;if(n>10||!n)return UNID+" "+DEZ;
+    const base=[[1,"um uma"],[2,"dois duas"],[3,"três"],[4,"quatro"],[5,"cinco"],[6,"seis"],[7,"sete"],[8,"oito"],[9,"nove"],[10,"dez"]];
+    return base.filter(([v])=>v<=n).map(x=>x[1]).join(" ");
+  };
   const lista={
     renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
-    escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+UNID+" "+DEZ),...nomes()],
+    escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+numerosOpcao()),...nomes()],
     editar:()=>w("material tinta lata medida quantidade cancelar voltar"),
     qtd:()=>w(UNID+" "+DEZ+" e cem cento latas lata"),
     lata:()=>[...w("uma duas latas lata aberta aberto cheio fechado fechados cheia cheias fechada fechadas lacrada pronto salvar zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
@@ -871,6 +878,27 @@ $("pdf").onclick=()=>{
   $("pdfopc").hidden=!$("pdfopc").hidden;
 };
 $("pdfnao").onclick=()=>{$("pdfopc").hidden=true};
+let pdfOrd={campo:"codigo",dir:1};
+try{const o=JSON.parse(localStorage.getItem("inventario-pdf-ordem")||"null");if(o&&["codigo","descricao","quantidade"].includes(o.campo)&&(o.dir===1||o.dir===-1))pdfOrd=o}catch(e){}
+function marcarOrdem(){
+  document.querySelectorAll("#pdfcampo button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.c===pdfOrd.campo)));
+  document.querySelectorAll("#pdfdir button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.d===pdfOrd.dir)));
+}
+const guardarOrdem=()=>{marcarOrdem();try{localStorage.setItem("inventario-pdf-ordem",JSON.stringify(pdfOrd))}catch(e){}};
+document.querySelectorAll("#pdfcampo button").forEach(b=>b.onclick=()=>{pdfOrd.campo=b.dataset.c;guardarOrdem()});
+document.querySelectorAll("#pdfdir button").forEach(b=>b.onclick=()=>{pdfOrd.dir=+b.dataset.d;guardarOrdem()});
+marcarOrdem();
+const partes=t=>{const m=/^(\d{4,})\s+(.*)$/.exec(t);return m?{cod:m[1],desc:m[2]}:{cod:"",desc:t}};
+function ordenar(lista){
+  const c=pdfOrd.campo,dir=pdfOrd.dir,L=(a,b)=>a.localeCompare(b,"pt-BR",{numeric:true,sensitivity:"base"});
+  return [...lista].sort((a,b)=>{
+    const pa=partes(a.tinta),pb=partes(b.tinta);
+    let r=c==="quantidade"?a.total-b.total:c==="descricao"?L(pa.desc,pb.desc):L(pa.cod,pb.cod);
+    if(!r)r=L(pa.cod,pb.cod)||L(pa.desc,pb.desc);
+    return r*dir;
+  });
+}
+const ROT_ORDEM={codigo:"código",descricao:"descrição",quantidade:"quantidade"};
 function somarPor(regs){
   const m=new Map();
   for(const r of regs){
@@ -879,7 +907,7 @@ function somarPor(regs){
     const tk=r.lata+(r.qtd?"c":"a"),t=g.tipos.get(tk)||{lata:r.lata,cheia:!!r.qtd,n:0};
     t.n+=r.qtd||1;g.tipos.set(tk,t);
   }
-  return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
+  return ordenar([...m.values()]);
 }
 // texto da coluna "Tipo de lata": aberta com a conversão, cheia com a quantidade
 function tiposTexto(g){
@@ -921,7 +949,7 @@ async function gerarPdf(modo){
     }
     y+=4;
   };
-  texto("Inventário de tintas",true,16);d.setFont("helvetica","normal");d.setFontSize(10);d.text(new Date().toLocaleDateString("pt-BR")+(modo==="local"?" · por local":" · total geral"),XQ,y,{align:"right"});y+=10;
+  texto("Inventário de tintas",true,16);d.setFont("helvetica","normal");d.setFontSize(10);d.text(new Date().toLocaleDateString("pt-BR")+(modo==="local"?" · por local":" · total geral")+" · "+ROT_ORDEM[pdfOrd.campo]+(pdfOrd.dir===1?" crescente":" decrescente"),XQ,y,{align:"right"});y+=10;
   if(modo==="local"){
     for(const local of [...new Set(S.regs.map(r=>r.local))]){
       if(y>250)nova();
