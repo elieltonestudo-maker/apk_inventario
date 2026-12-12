@@ -59,6 +59,7 @@ form{display:flex;gap:8px}input{flex:1;min-width:0}
 .cont{display:flex;align-items:center;justify-content:center;gap:2px;min-height:26px;font:700 14px var(--body);color:var(--muted)}.cont button{flex-direction:row;padding:0 9px;min-height:26px;font:700 16px var(--body);color:var(--muted);border-color:var(--line)}
 .modo{grid-column:1/-1;display:flex;gap:6px}.modo button{flex:1;flex-direction:row;padding:6px;font:700 15px var(--body)}.modo button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}.modo button.m-cheia[aria-pressed=true]{background:var(--verde);border-color:var(--verde)}
 .grid small{display:block;font:12px var(--body);color:var(--muted)}
+.tema{display:flex;gap:6px;align-items:center;padding:4px 0}.tema span{font-weight:600;margin-right:4px}.tema button{flex:1;padding:8px}.tema button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 ul{list-style:none;margin:0;padding:0}
 li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -92,6 +93,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
     <button id="abrir">Materiais cadastrados</button>
     <label><input type="checkbox" id="fala" checked> O app fala as perguntas</label>
     <label><input type="checkbox" id="fone"> Estou de fone: ouvir também enquanto o app fala</label>
+    <div class="tema" role="group" aria-label="Tema"><span>Tema</span><button id="tclaro" data-tema="light">Claro</button><button id="tescuro" data-tema="dark">Escuro</button></div>
     <button id="limpar">Limpar inventário</button>
     <div id="queda" class="muted"></div>
   </div>
@@ -132,6 +134,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
   <div id="v-arquivos" class="vista" hidden>
     <h2>Salvar no aparelho</h2>
     <button id="pdf">Salvar PDF<small>para ler e enviar</small></button>
+    <div id="pdfopc" class="box" hidden><p><strong>Como organizar o PDF?</strong></p><div class="row"><button class="main" id="pdftotal">Tudo somado<small>um total por material</small></button><button class="main" id="pdflocal">Separado por local<small>uma tabela em cada local</small></button></div><button id="pdfnao">Cancelar</button></div>
     <button id="csv">Salvar planilha CSV<small>para abrir no Excel e conferir</small></button>
     <button id="copia">Salvar cópia do inventário<small>para reabrir neste app</small></button>
     <h2>Reabrir</h2>
@@ -433,7 +436,7 @@ function salvarCheias(){
   }
   tot=Math.round(tot*100)/100;salvar();
   item={mid:item.mid,tinta:item.tinta,salvo:true,l:tot};
-  ir("tinta",txt.join(", ")+" cheias, "+num(tot)+" litros. Salvo");
+  aposEdicao(txt.join(", ")+" cheias, "+num(tot)+" litros. Salvo");
 }
 function ouvi(tipo,txt){const o=$("ouvido");o.dataset.t=tipo;o.textContent=txt.replace(/\bum (latas?|cheias?)\b/gi,"uma $1").replace(/\bdois (latas|cheias)\b/gi,"duas $1")}
 function responder(texto){
@@ -619,9 +622,14 @@ function nomeLocal(t){
 const SVG={lixo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>',lapis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>'};
 function btnIcone(tipo,rotulo,cls){const b=el("button","",cls+" bi");b.innerHTML=SVG[tipo];b.setAttribute("aria-label",rotulo);b.title=rotulo;return b}
 let edParado=false;
-function aposEdicao(msg){if(edParado){edParado=false;ir("parado");$("aviso").textContent=msg}else ir("tinta",msg)}
+let retorno=null;
+function aposEdicao(msg){
+  if(edParado){edParado=false;ir("parado");$("aviso").textContent=msg}else ir("tinta",msg);
+  if(retorno){const r=retorno;retorno=null;aba(r.aba);requestAnimationFrame(()=>{$("meio").scrollTop=r.y})}
+}
 function editarRegistro(r){
-  aba("contagem");if(passo==="parado")edParado=true;
+  const ret={aba:abaAtual,y:$("meio").scrollTop};
+  aba("contagem");retorno=ret;if(passo==="parado")edParado=true;
   item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,qtdAnt:r.qtd,cmAnt:r.cm,l:r.l,id:r.id,salvo:true,corrige:r.id};
   ir("editar","Editando o item");$("aviso").textContent=r.local+" · "+traco(r.tinta)+" · "+detalhe(r," · ");
 }
@@ -726,9 +734,17 @@ $("mic").onclick=()=>{
 const semVoz=()=>{$("semvoz").hidden=false;$("semvoz").textContent="A voz não está disponível aqui. Abra o link no Google Chrome para falar. Dá para testar digitando."};
 
 let abaAtual="contagem";
+function temaAtual(){return document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}
+function aplicarTema(t,guardar){
+  document.documentElement.dataset.theme=t;
+  document.querySelectorAll("[data-tema]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tema===t)));
+  if(guardar){try{localStorage.setItem("inventario-tema",t)}catch(e){}}
+}
+document.querySelectorAll("[data-tema]").forEach(b=>b.onclick=()=>aplicarTema(b.dataset.tema,true));
+{let t=null;try{t=localStorage.getItem("inventario-tema")}catch(e){}aplicarTema(t==="dark"||t==="light"?t:temaAtual(),false)}
 function menu(v){$("itensmenu").hidden=!v;$("menu").setAttribute("aria-expanded",v)}
 function aba(nome){
-  abaAtual=nome;$("painel").hidden=true;$("status").textContent="";
+  retorno=null;abaAtual=nome;$("painel").hidden=true;$("status").textContent="";
   for(const a of ["contagem","totais","arquivos"])$("v-"+a).hidden=a!==nome;
   $("resposta").hidden=nome!=="contagem";
   document.querySelectorAll("[data-aba]").forEach(b=>b.dataset.aba===nome?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
@@ -848,19 +864,54 @@ $("tsim").onclick=()=>{
   S.regs=lida.regs;S.mats=lida.mats;S.local=String(lida.local||"");S.seq=Math.max(0,...lida.regs.map(r=>r.id));
   lida=null;item={};salvar();$("trocarcopia").hidden=true;ir("parado");aba("totais");$("status").textContent="Cópia aberta.";
 };
-$("pdf").onclick=async()=>{
+$("pdf").onclick=()=>{
   const st=$("status");
   if(!S.regs.length){st.textContent="Registre um item antes de salvar o PDF.";return}
+  $("pdfopc").hidden=!$("pdfopc").hidden;
+};
+$("pdfnao").onclick=()=>{$("pdfopc").hidden=true};
+function somarPor(regs){
+  const m=new Map();
+  for(const r of regs){const k=norm(r.tinta);if(!m.has(k))m.set(k,{tinta:r.tinta,total:0});m.get(k).total+=r.l}
+  return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
+}
+async function gerarPdf(modo){
+  const st=$("status");$("pdfopc").hidden=true;
   if(!window.jspdf){st.textContent="O gerador de PDF não carregou. Verifique a internet e recarregue.";return}
   const d=new jspdf.jsPDF();let y=18;
-  const p=(t,neg,x=14)=>{d.setFont("helvetica",neg?"bold":"normal");d.setFontSize(11);for(const s of d.splitTextToSize(t,196-x)){if(y>282){d.addPage();y=18}d.text(s,x,y);y+=6}};
-  p("Inventário de tintas - "+new Date().toLocaleDateString("pt-BR"),true);y+=4;
-  p("Totais por material",true);
-  for(const t of totais()){p(traco(t.tinta)+": "+num(t.total)+" L",true);for(const [l,v] of t.locais)p(l+": "+num(v)+" L",false,20)}
-  y+=4;p("Registros por local",true);
-  for(const local of new Set(S.regs.map(r=>r.local))){d.setFont("helvetica","bold");if(y>270){d.addPage();y=18}d.text(local,105,y,{align:"center"});y+=7;for(const r of S.regs.filter(r=>r.local===local))p(traco(r.tinta)+" - "+detalhe(r," - "),false,20)}
-  await baixar("inventario-"+hoje()+".pdf",d.output("blob"),"PDF salvo.");
-};
+  const XC=14,XD=40,XQ=196;                       // código à esquerda, descrição, quantidade à direita
+  const nova=()=>{d.addPage();y=18};
+  const texto=(t,neg,tam=11,x=XC)=>{d.setFont("helvetica",neg?"bold":"normal");d.setFontSize(tam);d.text(t,x,y)};
+  const cab=()=>{
+    d.setFillColor(225,232,238);d.rect(XC-2,y-5,XQ-XC+4,8,"F");
+    texto("Código",true,10);texto("Descrição",true,10,XD);d.setFont("helvetica","bold");d.text("Quantidade",XQ,y,{align:"right"});y+=8;
+  };
+  const tabela=lista=>{
+    cab();let z=0;
+    for(const t of lista){
+      const m=/^(\d{4,})\s+(.*)$/.exec(t.tinta),cod=m?m[1]:"",desc=m?m[2]:t.tinta;
+      const linhas=d.splitTextToSize(desc,XQ-XD-34);const h=linhas.length*5+3;
+      if(y+h>284){nova();cab()}
+      if(z++%2){d.setFillColor(244,247,249);d.rect(XC-2,y-4.5,XQ-XC+4,h,"F")}
+      d.setFont("helvetica","normal");d.setFontSize(10.5);
+      d.text(cod,XC,y);d.text(linhas,XD,y);
+      d.setFont("helvetica","bold");d.text(num(t.total)+" L",XQ,y,{align:"right"});
+      y+=h;
+    }
+    y+=4;
+  };
+  texto("Inventário de tintas",true,16);d.setFont("helvetica","normal");d.setFontSize(10);d.text(new Date().toLocaleDateString("pt-BR")+(modo==="local"?" · por local":" · total geral"),XQ,y,{align:"right"});y+=10;
+  if(modo==="local"){
+    for(const local of [...new Set(S.regs.map(r=>r.local))]){
+      if(y>250)nova();
+      d.setFont("helvetica","bold");d.setFontSize(13);d.text(local,XC,y);y+=7;
+      tabela(somarPor(S.regs.filter(r=>r.local===local)));
+    }
+  }else tabela(somarPor(S.regs));
+  await baixar("inventario-"+(modo==="local"?"por-local-":"total-")+hoje()+".pdf",d.output("blob"),"PDF salvo.");
+}
+$("pdftotal").onclick=()=>gerarPdf("total");
+$("pdflocal").onclick=()=>gerarPdf("local");
 
 // une locais escritos de formas diferentes e liga o nome ao código nos registros antigos
 {const antes=S.regs;S.regs=[];
