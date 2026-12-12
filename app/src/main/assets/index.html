@@ -154,7 +154,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
     <button id="salvarcheias" class="main" hidden>Salvar cheias</button>
     <button id="blocal" data-cmd="apagar local" hidden>Apagar este local</button>
     <div id="simnao" class="row" hidden><button class="main" data-cmd="sim">Sim, salvar</button><button data-cmd="não">Não, medir de novo</button></div>
-    <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir tinta">Repetir tinta</button><button id="bedt" data-cmd="editar último">Editar último</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
+    <div class="row" id="corrigir"><button id="bmed" data-cmd="repetir medida">Repetir medida</button><button id="btin" data-cmd="repetir material">Repetir material</button><button id="bedt" data-cmd="editar último">Editar último</button><button id="bapg" data-cmd="apagar último">Apagar último</button></div>
     <button id="mic" class="main">Começar</button>
     <form id="form"><input id="texto" autocomplete="off" aria-label="Resposta digitada" placeholder="ou digite a resposta"><button class="main" id="enviar">Enviar</button></form>
   </div>
@@ -388,7 +388,7 @@ function vocabulario(p){
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos mililitros centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
-  const comandos=["editar último","trocar local","repetir medida","repetir tinta","repetir lata","repetir nomes","repetir opções","apagar último","finalizar","editar","editar local","apagar local"];
+  const comandos=["editar último","trocar local","repetir medida","repetir material","repetir tinta","repetir lata","repetir nomes","repetir opções","apagar último","finalizar","editar","editar local","apagar local"];
   Android.vocabulario(JSON.stringify([...new Set([...(lista?lista():[]),...comandos]),"[unk]"]));
 }
 const perg=p=>p==="medida"&&semF(item.lata)?"Quantos litros?":PERG[p];
@@ -448,10 +448,10 @@ function responder(texto){
     falar("Inventário finalizado");if(voz)voz.stop().catch(()=>{});
     aba("totais");return;
   }
-  const rep=k.match(/^(repetir|repete|repita|corrigir|refazer)( a)? (medida|lata|tinta)$/);
+  const rep=k.match(/^(repetir|repete|repita|corrigir|refazer)( a)? (medida|lata|tinta|material)$/);
   if(rep){
     if(passo==="parado"||passo==="local")return;
-    if(rep[3]==="tinta"){item={};ir("tinta");return}
+    if(rep[3]==="tinta"||rep[3]==="material"){item={};ir("tinta");return}
     if(!item.lata){falhou("Ainda não há "+rep[3]+" para repetir");return}
     const ch=!!item.qtd||item.cheia;
     item={mid:item.mid,tinta:item.tinta,lata:item.lata,cheia:ch||undefined,corrige:item.salvo?item.id:item.corrige};
@@ -461,6 +461,7 @@ function responder(texto){
   if(/^(ler|repetir|repete|repita)( as| os)? (opcoes|nomes|nome|opcao)$/.test(k)&&passo==="escolha"){lerOpcoes();return}
   if(edUlt&&/^(cancelar|voltar)$/.test(k)){edUlt=null;aposEdicao("Edição cancelada");return}
   if(/^(editar|corrigir)( o)? ultimo( item| registro)?$/.test(k)){
+    if(abaAtual!=="contagem"){$("status").textContent="Volte à guia Contagem para editar o último.";falar("Volte à contagem para editar o último");return}
     const r=S.regs.filter(x=>x.local===S.local).pop();
     if(!r){$("aviso").textContent="Não há registro neste local para editar";falar("Não há registro para editar");return}
     item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,qtdAnt:r.qtd,cmAnt:r.cm,l:r.l,id:r.id,salvo:true,corrige:r.id};
@@ -531,7 +532,7 @@ function responder(texto){
       modoCheia=mC&&!mA;
       texto=texto.replace(/\b(cheias?|cheios?|fechad[ao]s?|lacrad[ao]s?|abert[ao]s?)\b/gi," ").replace(/\s+/g," ").trim();
       desenharLatas();
-      if(!chave(texto)){const q=modoCheia?"Cheia":"Aberta";$("aviso").textContent="Lata "+q.toLowerCase()+". Diga a lata";erros=0;falar(q+".");return}
+      if(!chave(texto)){const q=modoCheia?"Cheia":"Aberta";$("aviso").textContent="Lata "+q.toLowerCase()+". Diga a lata";erros=0;falar(q+". Qual a lata?");return}
     }
     if(modoCheia)item.cheia=true;else delete item.cheia;
     const kf=chave(texto).replace(/\b(lata|de|a|o)\b/g," ").replace(/\s+/g," ").trim();
@@ -872,29 +873,49 @@ $("pdf").onclick=()=>{
 $("pdfnao").onclick=()=>{$("pdfopc").hidden=true};
 function somarPor(regs){
   const m=new Map();
-  for(const r of regs){const k=norm(r.tinta);if(!m.has(k))m.set(k,{tinta:r.tinta,total:0});m.get(k).total+=r.l}
+  for(const r of regs){
+    const k=norm(r.tinta);if(!m.has(k))m.set(k,{tinta:r.tinta,total:0,tipos:new Map()});
+    const g=m.get(k);g.total+=r.l;
+    const tk=r.lata+(r.qtd?"c":"a"),t=g.tipos.get(tk)||{lata:r.lata,cheia:!!r.qtd,n:0};
+    t.n+=r.qtd||1;g.tipos.set(tk,t);
+  }
   return [...m.values()].sort((a,b)=>a.tinta.localeCompare(b.tinta,"pt-BR",{numeric:true}));
+}
+// texto da coluna "Tipo de lata": aberta com a conversão, cheia com a quantidade
+function tiposTexto(g){
+  const out=[];
+  for(const t of g.tipos.values()){
+    const c=LATAS[t.lata];
+    if(t.lata==="G"){out.push("Granel (em litros)");continue}
+    if(t.lata==="H"){out.push(t.cheia?"Cheia: "+t.n+" × 0,9 L 1/4":"Aberta: 0,9 L 1/4 (em litros)");continue}
+    const forma=num(c.cap)+" L "+FORMA[t.lata];
+    out.push(t.cheia?"Cheia: "+t.n+" × "+forma:"Aberta"+(t.n>1?" ("+t.n+")":"")+": "+forma+", "+num3(c.f)+" L/cm");
+  }
+  return out;
 }
 async function gerarPdf(modo){
   const st=$("status");$("pdfopc").hidden=true;
   if(!window.jspdf){st.textContent="O gerador de PDF não carregou. Verifique a internet e recarregue.";return}
   const d=new jspdf.jsPDF();let y=18;
-  const XC=14,XD=40,XQ=196;                       // código à esquerda, descrição, quantidade à direita
+  const XC=14,XD=38,XT=106,XQ=196;                       // código à esquerda, descrição, quantidade à direita
   const nova=()=>{d.addPage();y=18};
   const texto=(t,neg,tam=11,x=XC)=>{d.setFont("helvetica",neg?"bold":"normal");d.setFontSize(tam);d.text(t,x,y)};
   const cab=()=>{
     d.setFillColor(225,232,238);d.rect(XC-2,y-5,XQ-XC+4,8,"F");
-    texto("Código",true,10);texto("Descrição",true,10,XD);d.setFont("helvetica","bold");d.text("Quantidade",XQ,y,{align:"right"});y+=8;
+    texto("Código",true,10);texto("Descrição",true,10,XD);texto("Tipo de lata",true,10,XT);d.setFont("helvetica","bold");d.text("Quantidade",XQ,y,{align:"right"});y+=8;
   };
   const tabela=lista=>{
     cab();let z=0;
     for(const t of lista){
       const m=/^(\d{4,})\s+(.*)$/.exec(t.tinta),cod=m?m[1]:"",desc=m?m[2]:t.tinta;
-      const linhas=d.splitTextToSize(desc,XQ-XD-34);const h=linhas.length*5+3;
+      d.setFont("helvetica","normal");d.setFontSize(10.5);
+      const linhas=d.splitTextToSize(desc,XT-XD-4);
+      d.setFontSize(9);const tl=tiposTexto(t).flatMap(x=>d.splitTextToSize(x,XQ-XT-26));
+      const h=Math.max(linhas.length,tl.length)*5+3;
       if(y+h>284){nova();cab()}
       if(z++%2){d.setFillColor(244,247,249);d.rect(XC-2,y-4.5,XQ-XC+4,h,"F")}
       d.setFont("helvetica","normal");d.setFontSize(10.5);
-      d.text(cod,XC,y);d.text(linhas,XD,y);
+      d.text(cod,XC,y);d.text(linhas,XD,y);d.setFontSize(9);d.text(tl,XT,y);d.setFontSize(10.5);
       d.setFont("helvetica","bold");d.text(num(t.total)+" L",XQ,y,{align:"right"});
       y+=h;
     }
