@@ -78,6 +78,7 @@ li span{min-width:0;overflow-wrap:anywhere}li button{padding:6px 10px;color:var(
 li.reg{display:block}li.reg .linha{display:flex;align-items:center;gap:10px;margin-top:4px}
 li.reg .linha span:first-child{flex:1;color:var(--muted);font-size:15px}
 li button.del{color:var(--danger);border-color:var(--danger)}
+li button.bi{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:42px;min-height:42px;padding:6px 9px}li button.bi svg{width:20px;height:20px;flex:none}li button.edr{color:var(--accent);border-color:var(--accent)}
 li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);color:#fff}
 #bapg,#blocal{color:var(--danger)}
 .onde button{font-size:15px}
@@ -280,7 +281,7 @@ function procurar(t){
 function escolher(m){
   if(edUlt){
     const r=S.regs.find(x=>x.id===edUlt);edUlt=null;
-    if(r){r.mid=m.id;r.tinta=rotulo(m);salvar();item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,l:r.l,id:r.id,salvo:true};ir("tinta","Material trocado para "+m.nome);return}
+    if(r){r.mid=m.id;r.tinta=rotulo(m);salvar();item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,l:r.l,id:r.id,salvo:true};aposEdicao("Material trocado para "+m.nome);return}
   }
   modoCheia=false;item={mid:m.id,tinta:rotulo(m)};ir("lata",m.nome)}
 // lê uma opção por vez e escuta no intervalo: "esse" ou o número escolhe, sem esperar a lista toda
@@ -416,7 +417,7 @@ function gravar(){
   salvar();item.salvo=true;
   const antes=item.qtd?S.regs.filter(r=>r.id!==item.id&&r.local===S.local&&r.mid===item.mid&&r.lata===item.lata&&r.qtd).reduce((a,r)=>a+r.qtd,0):0;
   const quem=item.qtd?item.qtd+(item.qtd>1?" cheias":" cheia")+" de "+num(item.lata==="H"?0.9:LATAS[item.lata].cap)+", ":item.lata==="G"?"Granel, ":item.lata==="H"?"Um quarto, ":num(item.cm)+" centímetros, ";
-  ir("tinta",quem+num(item.l)+" litros. Salvo");
+  aposEdicao(quem+num(item.l)+" litros. Salvo");
   if(antes)$("aviso").textContent="Já havia "+antes+" cheias deste material aqui (total "+(antes+item.qtd)+")";
 }
 function salvarCheias(){
@@ -453,7 +454,7 @@ function responder(texto){
     return;
   }
   if(/^(ler|repetir|repete|repita)( as| os)? (opcoes|nomes|nome|opcao)$/.test(k)&&passo==="escolha"){lerOpcoes();return}
-  if(edUlt&&/^(cancelar|voltar)$/.test(k)){edUlt=null;ir("tinta","Edição cancelada");return}
+  if(edUlt&&/^(cancelar|voltar)$/.test(k)){edUlt=null;aposEdicao("Edição cancelada");return}
   if(/^(editar|corrigir)( o)? ultimo( item| registro)?$/.test(k)){
     const r=S.regs.filter(x=>x.local===S.local).pop();
     if(!r){$("aviso").textContent="Não há registro neste local para editar";falar("Não há registro para editar");return}
@@ -552,7 +553,7 @@ function responder(texto){
     ir("medida",(mA?"Aberta, ":"")+(l==="G"?"Granel":l==="H"?"Um quarto, 0,9 litro":num(LATAS[l].cap)+" litros "+FORMA[l]+", conversão "+num3(LATAS[l].f)));
   }else if(passo==="editar"){
     const ch=!!item.qtdAnt;
-    if(/^(cancelar|voltar)$/.test(k)){ir("tinta","Edição cancelada");return}
+    if(/^(cancelar|voltar)$/.test(k)){aposEdicao("Edição cancelada");return}
     if(/^(material|tinta)$/.test(k)){edUlt=item.id;ir("tinta","Qual o material certo");return}
     if(/^(lata)$/.test(k)){item.edita=true;modoCheia=ch;delete item.lata;delete item.cm;delete item.qtd;ir("lata","Agora é lata "+(ch?"cheia":"aberta")+". Diga aberta ou cheia para mudar");return}
     if(/^(medida|quantidade|litros)$/.test(k)){item={mid:item.mid,tinta:item.tinta,lata:item.lata,cheia:ch||undefined,corrige:item.id};ir(ch?"qtd":"medida");return}
@@ -613,15 +614,25 @@ function nomeLocal(t){
   const igual=S.regs.find(r=>norm(r.local)===norm(nome));
   return igual?igual.local:nome.charAt(0).toUpperCase()+nome.slice(1);
 }
+const SVG={lixo:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>',lapis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg>'};
+function btnIcone(tipo,rotulo,cls){const b=el("button","",cls+" bi");b.innerHTML=SVG[tipo];b.setAttribute("aria-label",rotulo);b.title=rotulo;return b}
+let edParado=false;
+function aposEdicao(msg){if(edParado){edParado=false;ir("parado");$("aviso").textContent=msg}else ir("tinta",msg)}
+function editarRegistro(r){
+  aba("contagem");if(passo==="parado")edParado=true;
+  item={mid:r.mid,tinta:r.tinta,lata:r.lata,cm:r.cm,qtd:r.qtd,qtdAnt:r.qtd,cmAnt:r.cm,l:r.l,id:r.id,salvo:true,corrige:r.id};
+  ir("editar","Editando o item");$("aviso").textContent=r.local+" · "+traco(r.tinta)+" · "+detalhe(r," · ");
+}
 function itemLista(r){
-  const li=el("li",undefined,"reg"),linha_=el("div",undefined,"linha"),b=el("button","Excluir","del");
+  const li=el("li",undefined,"reg"),linha_=el("div",undefined,"linha"),b=btnIcone("lixo","Excluir","del"),ed=btnIcone("lapis","Editar","edr");
+  ed.onclick=()=>editarRegistro(r);
   let armado=0;
   b.onclick=()=>{
-    if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar?";armado=Date.now();setTimeout(()=>{delete b.dataset.ok;b.textContent="Excluir"},4000);return}
+    if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Confirmar?";armado=Date.now();setTimeout(()=>{delete b.dataset.ok;b.innerHTML=SVG.lixo},4000);return}
     if(Date.now()-armado<400)return;
     S.regs=S.regs.filter(x=>x.id!==r.id);salvar();desenhar();
   };
-  linha_.append(el("span",r.qtd?r.qtd+" × "+rotuloLata(r.lata)+" cheia"+(r.qtd>1?"s":""):semF(r.lata)?rotuloLata(r.lata):rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),b);
+  linha_.append(el("span",r.qtd?r.qtd+" × "+rotuloLata(r.lata)+" cheia"+(r.qtd>1?"s":""):semF(r.lata)?rotuloLata(r.lata):rotuloLata(r.lata)+" · "+num(r.cm)+" cm"),icone(r.lata),el("span",num(r.l)+" L","total"),ed,b);
   li.append(el("div",traco(r.tinta)),linha_);return li;
 }
 function desenhar(){
@@ -699,7 +710,7 @@ $("texto").oninput=()=>{
   box.replaceChildren(...r.map(m=>{const b=el("button",traco(rotulo(m)));b.onclick=()=>{$("texto").value="";escolher(m)};return b}));
   box.hidden=!r.length;
 };
-function comecar(){ir(S.local?"tinta":"local","Vamos começar")}
+function comecar(){edParado=false;ir(S.local?"tinta":"local","Vamos começar")}
 let trava_tela=null;
 const manterTela=async()=>{try{if(navigator.wakeLock&&(!trava_tela||trava_tela.released))trava_tela=await navigator.wakeLock.request("screen")}catch(e){}};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&passo!=="parado")manterTela()});
@@ -757,6 +768,7 @@ function listar(){
 $("abrir").onclick=()=>abrir(true);
 $("fechar").onclick=()=>abrir(false);
 $("menu").onclick=()=>menu($("itensmenu").hidden);
+document.addEventListener("click",e=>{if(!$("itensmenu").hidden&&!e.target.closest("#itensmenu")&&!e.target.closest("#menu"))menu(false)});
 document.querySelectorAll("[data-aba]").forEach(b=>b.onclick=()=>aba(b.dataset.aba));
 $("busca").oninput=listar;
 $("mcancelar").onclick=()=>{limparForm();$("maviso").textContent=""};
@@ -866,7 +878,9 @@ desenhar();
   const aguardar=()=>{
     const codigo=passo==="tinta"&&digitos(buf)&&digitos(buf).length<6;
     clearTimeout(espera);
-    espera=setTimeout(()=>{const t=buf.trim();buf="";if(t&&passo!=="parado"&&(S.fone||!eco(t)))responder(t)},
+    espera=setTimeout(()=>{let t=buf.trim();buf="";
+      if(passo!=="tinta"&&passo!=="local")t=t.split(/\s+/).filter((w,i,a)=>i===0||chave(w)!==chave(a[i-1])).join(" ");
+     if(t&&passo!=="parado"&&(S.fone||!eco(t)))responder(t)},
       Math.max(0,Math.min(codigo?2500:900,desde+(codigo?6000:3000)-Date.now())));
   };
   const ATALHO=/\b(?:opcao|numero|item) (\d|um|dois|tres|quatro|cinco|seis|sete|oito|nove)\b/g;
