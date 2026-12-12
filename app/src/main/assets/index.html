@@ -321,14 +321,16 @@ function eco(h){
   if(w.length>=3&&ditas.some(d=>{const f=d.t.split(" ");return w.filter(x=>f.includes(x)).length/w.length>=0.75}))return true;
   return ditas.some(d=>k.includes(d.perg)||(k.includes(" ")&&(" "+d.t+" ").includes(" "+k+" ")));
 }
+const fem=n=>n===1?"uma":n===2?"duas":String(n);
 function falar(t,cb){
   if(!("speechSynthesis" in window)||!$("fala").checked)return;
   const dita={t:chave(t),perg:chave(perg(passo)),ate:Date.now()+60000};ditas.push(dita);
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);u.lang="pt-BR";u.rate=1.1;
   falando=true;
-  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u)return;falando=false;liberaEm=Date.now()+250;vez();setTimeout(vez,1250);clearTimeout(trava);if(cb)cb()};
-  atual=u;clearTimeout(trava);trava=setTimeout(fim,1500+t.length*90);
+  let feito=false;
+  const fim=()=>{dita.ate=Date.now()+5000;if(atual!==u||feito)return;feito=true;falando=false;liberaEm=Date.now()+250;vez();setTimeout(vez,1250);clearTimeout(trava);if(cb)cb()};
+  atual=u;clearTimeout(trava);trava=setTimeout(fim,3000+t.length*140+(t.match(/\d/g)||[]).length*450);
   u.onend=u.onerror=fim;
   speechSynthesis.speak(u);
   vez();
@@ -379,7 +381,7 @@ function vocabulario(p){
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+UNID+" "+DEZ),...nomes()],
     editar:()=>w("material tinta lata medida quantidade cancelar voltar"),
     qtd:()=>w(UNID+" "+DEZ+" e cem cento latas lata"),
-    lata:()=>[...w("aberta aberto cheio fechado fechados cheia cheias fechada fechadas lacrada pronto salvar zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
+    lata:()=>[...w("uma duas latas lata aberta aberto cheio fechado fechados cheia cheias fechada fechadas lacrada pronto salvar zero nove novecentos mililitros quarto galão litros litro redonda quadrada erre quê que três cinco dezoito vinte vírgula meia meio e granel lata ave barco casa dente eva fada"),"zero vírgula nove","zero ponto nove","novecentos mililitros","um quarto","três vírgula seis","três e seis","três seis","três ponto seis","três vírgula meia","dezoito litros redonda","dezoito litros quadrada","cinco litros quadrada","letra a","letra bê","letra cê","letra dê","letra é","letra efe"],
     medida:()=>[...Array.from({length:41},(_,n)=>nome(n)+" vírgula cinco"),...w("virgula"),...w("vírgula ponto meio e cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos mililitros centímetros litros "+UNID+" "+DEZ)],
     confirma:()=>w("sim não"),apagar:()=>w("sim não")
   }[p];
@@ -416,7 +418,7 @@ function gravar(){
   item.id=velho?velho.id:S.seq;delete item.corrige;
   salvar();item.salvo=true;
   const antes=item.qtd?S.regs.filter(r=>r.id!==item.id&&r.local===S.local&&r.mid===item.mid&&r.lata===item.lata&&r.qtd).reduce((a,r)=>a+r.qtd,0):0;
-  const quem=item.qtd?item.qtd+(item.qtd>1?" cheias":" cheia")+" de "+num(item.lata==="H"?0.9:LATAS[item.lata].cap)+", ":item.lata==="G"?"Granel, ":item.lata==="H"?"Um quarto, ":num(item.cm)+" centímetros, ";
+  const quem=item.qtd?fem(item.qtd)+(item.qtd>1?" cheias":" cheia")+" de "+num(item.lata==="H"?0.9:LATAS[item.lata].cap)+", ":item.lata==="G"?"Granel, ":item.lata==="H"?"Um quarto, ":num(item.cm)+" centímetros, ";
   aposEdicao(quem+num(item.l)+" litros. Salvo");
   if(antes)$("aviso").textContent="Já havia "+antes+" cheias deste material aqui (total "+(antes+item.qtd)+")";
 }
@@ -424,7 +426,7 @@ function salvarCheias(){
   const ent=Object.entries(item.cont||{}).filter(([,n])=>n>0);if(!ent.length)return;
   let tot=0,editId=item.corrige||null;const txt=[];
   for(const [k,n] of ent){
-    const cap=k==="H"?0.9:LATAS[k].cap,l=Math.round(n*cap*100)/100;tot+=l;txt.push(n+" de "+num(cap));
+    const cap=k==="H"?0.9:LATAS[k].cap,l=Math.round(n*cap*100)/100;tot+=l;txt.push(fem(n)+" de "+num(cap));
     const velho=editId&&S.regs.find(r=>r.id===editId);editId=null;
     if(velho)Object.assign(velho,{quando:new Date().toISOString(),lata:k,qtd:n,cm:undefined,l});
     else S.regs.push({id:++S.seq,local:S.local,quando:new Date().toISOString(),mid:item.mid,tinta:item.tinta,lata:k,qtd:n,l});
@@ -433,7 +435,7 @@ function salvarCheias(){
   item={mid:item.mid,tinta:item.tinta,salvo:true,l:tot};
   ir("tinta",txt.join(", ")+" cheias, "+num(tot)+" litros. Salvo");
 }
-function ouvi(tipo,txt){const o=$("ouvido");o.dataset.t=tipo;o.textContent=txt}
+function ouvi(tipo,txt){const o=$("ouvido");o.dataset.t=tipo;o.textContent=txt.replace(/\bum (latas?|cheias?)\b/gi,"uma $1").replace(/\bdois (latas|cheias)\b/gi,"duas $1")}
 function responder(texto){
   const k=norm(texto);
   if(!k)return;
