@@ -278,6 +278,16 @@ function procurar(t){
     const parte=S.mats.filter(m=>m.cod.includes(so)||chave(m.nome).split(" ").includes(so));
     if(parte.length)return parte;
   }
+  // palavras + número falado no fim: "ral sete mil e quinze", "cinza ral sete zero um cinco"
+  const ws=k.split(" ");
+  for(let i=1;i<ws.length;i++){
+    const d=digitos(ws.slice(i).join(" "));
+    if(d.length>=3){
+      const pre=ws.slice(0,i);
+      const c=S.mats.filter(m=>{const w=palavrasDe(m);return w.includes(d)&&pre.every(x=>w.some(y=>y.startsWith(x)))});
+      if(c.length)return c;
+    }
+  }
   const igual=S.mats.filter(m=>chave(m.nome)===k||chave(m.cod)===k);
   if(igual.length)return igual;
   const p=k.split(" ");
@@ -387,7 +397,7 @@ function vocabulario(p){
   const lista={
     renomear:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
     local:()=>w("cabine estoque depósito número e cem "+UNID+" "+DEZ),
-    tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e apagar código"),...nomes()],
+    tinta:()=>[...codigos(),..."prime praime praimer primeira primeiro primeiros prima primo plimer darque grei cinza escuro corrente currante frete vermelho".split(" "),...w(UNID+" "+DEZ+" e mil cem cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos apagar código"),...nomes()],
     escolha:()=>[...w("opção opções ler repetir nomes nome número sim esse este essa isso certo "+numerosOpcao()),...nomes()],
     editar:()=>w("material tinta lata medida quantidade cancelar voltar"),
     qtd:()=>w(UNID+" "+DEZ+" e cem cento latas lata"),
