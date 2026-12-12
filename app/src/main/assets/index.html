@@ -142,7 +142,7 @@ li button.del[data-ok]{background:var(--queimado);border-color:var(--queimado);c
     <h2>Reabrir</h2>
     <button id="reabrir">Abrir uma cópia salva</button>
     <input type="file" id="arquivo" accept=".json,application/json" hidden>
-    <div id="trocarcopia" class="box" hidden><p id="ptroca"></p><div class="row"><button class="main" id="tsim">Sim, abrir</button><button id="tnao">Cancelar</button></div></div>
+    <div id="trocarcopia" class="box" hidden><p id="ptroca"></p><div class="row"><button class="main" id="tsim">Substituir tudo</button><button class="main" id="tmat">Só os materiais</button><button id="tnao">Cancelar</button></div></div>
     <p class="muted">Os registros ficam só neste celular. Salve uma cópia ao terminar cada contagem.</p>
   </div>
 </div>
@@ -849,13 +849,34 @@ $("csv").onclick=()=>{
 const textoCopia=()=>JSON.stringify({app:"inventario-tintas",data:new Date().toISOString(),local:S.local,seq:S.seq,regs:S.regs,mats:S.mats});
 $("copia").onclick=()=>baixar("copia-inventario-"+hoje()+".json",textoCopia(),"Cópia salva.");
 let lida=null;
+// lê a cópia com tolerância: um registro com defeito não derruba o arquivo inteiro
 function lerCopia(t){
-  const c=JSON.parse(t);
-  const ok=c&&c.app==="inventario-tintas"&&Array.isArray(c.regs)&&Array.isArray(c.mats)
-    &&c.regs.every(r=>r&&typeof r.local==="string"&&typeof r.tinta==="string"&&Number.isFinite(r.l)&&(r.qtd===undefined||Number.isInteger(r.qtd))&&/^[A-FGH]$/.test(r.lata)&&Number.isFinite(r.id))
-    &&c.mats.every(m=>m&&typeof m.cod==="string"&&typeof m.nome==="string"&&Number.isFinite(m.id));
-  if(!ok)throw new Error("formato");
-  return c;
+  t=String(t).replace(/^\uFEFF/,"").trim();
+  let c;try{c=JSON.parse(t)}catch(e){throw new Error("json")}
+  if(Array.isArray(c))c={mats:c,regs:[]};                 // lista só de materiais
+  if(!c||typeof c!=="object"||(!Array.isArray(c.mats)&&!Array.isArray(c.regs)))throw new Error("formato");
+  const mats=[];
+  for(const m of Array.isArray(c.mats)?c.mats:[]){
+    if(!m||typeof m!=="object")continue;
+    const cod=m.cod==null?"":String(m.cod).trim(),nome=m.nome==null?"":String(m.nome).trim();
+    if(cod||nome)mats.push({id:Number.isFinite(m.id)?m.id:0,cod,nome});
+  }
+  let maxM=Math.max(0,...mats.map(m=>m.id));const um=new Set();
+  for(const m of mats){if(!m.id||um.has(m.id))m.id=++maxM;um.add(m.id)}
+  const regs=[];let perdidos=0;
+  for(const r of Array.isArray(c.regs)?c.regs:[]){
+    const lata=r&&String(r.lata||"").toUpperCase();
+    if(!r||typeof r!=="object"||!/^[A-H]$/.test(lata)||typeof r.tinta!=="string"){perdidos++;continue}
+    let l=r.l===null||r.l===""?NaN:Number(r.l);
+    if(!Number.isFinite(l)){                              // tenta refazer a conta pela lata
+      const cap=lata==="H"?0.9:LATAS[lata]&&LATAS[lata].cap,f=LATAS[lata]&&LATAS[lata].f;
+      if(r.qtd>0&&cap)l=Math.round(r.qtd*cap*100)/100;else if(r.cm>0&&f)l=Math.round(r.cm*f*100)/100;else{perdidos++;continue}
+    }
+    regs.push({...r,local:String(r.local==null?"":r.local),lata,l,qtd:Number.isInteger(r.qtd)?r.qtd:undefined,id:Number.isFinite(r.id)?r.id:0});
+  }
+  let maxR=Math.max(0,...regs.map(r=>r.id));const ur=new Set();
+  for(const r of regs){if(!r.id||ur.has(r.id))r.id=++maxR;ur.add(r.id)}
+  return{local:c.local,regs,mats,perdidos};
 }
 $("reabrir").onclick=()=>$("arquivo").click();
 $("arquivo").onchange=async()=>{
@@ -863,14 +884,22 @@ $("arquivo").onchange=async()=>{
   if(!f)return;
   try{
     lida=lerCopia(await f.text());
-    $("ptroca").textContent="Esta cópia tem "+lida.regs.length+" itens. Ela substitui os "+S.regs.length+" itens que estão no app agora. Abrir?";
-    $("trocarcopia").hidden=false;$("status").textContent="";
-  }catch(e){$("status").textContent="Este arquivo não é uma cópia do inventário."}
+    $("ptroca").textContent="Esta cópia tem "+lida.regs.length+" itens e "+lida.mats.length+" materiais"+(lida.perdidos?" ("+lida.perdidos+" itens incompletos serão ignorados)":"")+". \"Substituir tudo\" troca os "+S.regs.length+" itens e os materiais do app. \"Só os materiais\" mantém os seus itens e só acrescenta os materiais que faltam.";
+    $("tmat").disabled=!lida.mats.length;$("trocarcopia").hidden=false;$("status").textContent="";
+  }catch(e){$("status").textContent=e.message==="json"?"Este arquivo não é uma cópia do inventário: o conteúdo não está em formato JSON. Use o arquivo .json salvo em Arquivos > Cópia.":"Este arquivo não é uma cópia do inventário: não tem itens nem materiais."}
 };
 $("tnao").onclick=()=>{lida=null;$("trocarcopia").hidden=true};
+$("tmat").onclick=()=>{
+  if(!lida)return;
+  const porCod=new Set(S.mats.filter(m=>m.cod).map(m=>m.cod)),porNome=new Set(S.mats.map(m=>norm(m.nome)));
+  let id=Math.max(0,...S.mats.map(m=>m.id)),novos=0;const total=lida.mats.length;
+  for(const m of lida.mats){if(m.cod?porCod.has(m.cod):porNome.has(norm(m.nome)))continue;S.mats.push({id:++id,cod:m.cod,nome:m.nome});novos++}
+  lida=null;salvar();desenhar();$("trocarcopia").hidden=true;
+  $("status").textContent=novos+" materiais adicionados"+(total-novos?" ("+(total-novos)+" já existiam)":"")+". Seus itens foram mantidos.";
+};
 $("tsim").onclick=()=>{
   S.regs=lida.regs;S.mats=lida.mats;S.local=String(lida.local||"");S.seq=Math.max(0,...lida.regs.map(r=>r.id));
-  lida=null;item={};salvar();$("trocarcopia").hidden=true;ir("parado");aba("totais");$("status").textContent="Cópia aberta.";
+  const ign=lida.perdidos;lida=null;item={};salvar();$("trocarcopia").hidden=true;ir("parado");aba("totais");$("status").textContent="Cópia aberta."+(ign?" "+ign+" itens incompletos foram ignorados.":"");
 };
 $("pdf").onclick=()=>{
   const st=$("status");
